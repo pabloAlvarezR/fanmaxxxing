@@ -17,7 +17,7 @@ It's also a bit ridiculous on purpose: current memes (FAAAH, 6 7, aura, la peace
 The installer:
 - installs to `C:\Program Files\FanMaxxxing`;
 - adds Start menu shortcuts (*FanMaxxxing*, *Cool down and shut down*, *Cool down now*, *Simulation mode*, *README*) and two desktop shortcuts;
-- can be removed from **Settings › Apps**. Uninstalling closes the app if it's running (restoring the fans first) and removes its scheduled tasks. Your settings stay in `%LOCALAPPDATA%\FanMaxxxing`.
+- can be removed from **Settings › Apps**. Uninstalling closes the app if it's running (restoring the fans first), removes its scheduled tasks and the keyboard shortcut watcher. Your settings stay in `%LOCALAPPDATA%\FanMaxxxing`.
 
 The app **checks for updates at startup**. When a new release is published, a notice appears at the bottom with an **Update** button that downloads and installs the new MSI.
 
@@ -26,13 +26,13 @@ The app **checks for updates at startup**. When a new release is published, a no
 Silent install without desktop shortcuts:
 
 ```powershell
-msiexec /i FanMaxxxing-1.2.0-Setup-en.msi /qb DESKTOPSHORTCUTS=0
+msiexec /i FanMaxxxing-1.3.0-Setup-en.msi /qb DESKTOPSHORTCUTS=0
 ```
 
 ## Usage
 
 1. Open **FanMaxxxing**, or *Cool down and shut down* to start right away. It asks for administrator rights, like FanControl does. Enable "Open without UAC" in Settings to skip the prompt.
-2. The first time, choose your **language** and whether you want **sound**.
+2. The first time, choose your **language**, whether you want **sound** and whether you want the **keyboard shortcut**.
 3. Pick a **duration** (1, 2, 3 or 5 min, or **Custom** from 6 to 30 min) and what to do **when done**: nothing, shut down, hibernate or sleep.
 4. Hit **MAXX IT**. Fans go to 100 %, Windows won't sleep in the middle, and everything returns to auto at the end.
 5. If you chose to shut down, there's a cancellable countdown (30 s by default).
@@ -40,6 +40,15 @@ msiexec /i FanMaxxxing-1.2.0-Setup-en.msi /qb DESKTOPSHORTCUTS=0
 > **First time on your gaming PC:** open ⚙ Settings and click **"🧪 Test for 10 seconds"**. If you hear the take-off, you're set.
 
 Closing the window asks for confirmation and exits the app completely (no tray icon).
+
+### Keyboard shortcut: cool down without opening anything
+
+Press **Ctrl+Alt+F** anytime, even with FanMaxxxing closed: it opens and starts cooling with whatever you last chose (duration and what to do when done). If it's already open it starts right away; if it's already cooling it just comes to the front. A notice says it was the shortcut, in case you pressed it by accident.
+
+- To listen while the app is closed, a tiny **watcher** (`FanMaxxxing.exe --hotkey-agent`) starts with Windows: no window and no tray icon, about 6 MB of RAM. You'll see it in **Task Manager › Startup**.
+- A **⌨ Ctrl+Alt+F** badge in the title bar shows it's active (yellow if another app already uses that combo). Click it to change it.
+- In **⚙ Settings › Keyboard shortcut** you can turn it off or record another combo. It rejects combos another app already uses, and Ctrl+Alt ones that would type a character on your keyboard with AltGr (Ctrl+Alt+E = € on many layouts).
+- Pressing it twice in a row counts once.
 
 **Languages:** English, Español, Français, Deutsch, Italiano, Português, 简体中文. Each one has its own memes, not literal translations.
 
@@ -86,6 +95,7 @@ FanMaxxxing.exe --start --minutes 5 --then shutdown
 | `--then shutdown\|hibernate\|sleep\|nothing` | What to do when done |
 | `--sim` | Simulation mode |
 | `--no-elevate` | Don't ask for administrator rights |
+| `--hotkey-agent` | Run the keyboard shortcut watcher (normally started by Windows) |
 
 If the app is already open, the new instance forwards the command and exits.
 

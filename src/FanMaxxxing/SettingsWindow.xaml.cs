@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using FanMaxxxing.Core;
 using Microsoft.Win32;
@@ -20,6 +21,11 @@ public partial class SettingsWindow : Window
     private bool _tasksKnown;
     private CancellationTokenSource? _testCts;
     private Task? _testTask;
+    private HotkeyCombo _hotkey;
+    private bool _recording;
+
+    /// <summary>Se paró el vigía para grabar una combinación: hay que volver a arrancarlo al cerrar.</summary>
+    public bool HotkeyPaused { get; private set; }
 
     public AppSettings? Result { get; private set; }
 
@@ -33,6 +39,7 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         Loaded += OnLoaded;
         Closing += OnClosing;
+        PreviewKeyDown += Window_PreviewKeyDown;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -43,6 +50,11 @@ public partial class SettingsWindow : Window
         AddLanguagePill(null, Loc.T("set.language.auto"));
         foreach (var (code, name) in Loc.Languages) AddLanguagePill(code, name);
         UpdatesCheck.IsChecked = s.CheckUpdates;
+
+        _hotkey = HotkeyCombo.ParseOrDefault(s.Hotkey);
+        HotkeyCheck.IsChecked = s.HotkeyEnabled;
+        HotkeyRecordText.Text = Pretty(_hotkey);
+        RefreshHotkeyUi();
 
         switch (s.Backend)
         {
@@ -128,6 +140,133 @@ public partial class SettingsWindow : Window
         }
         UpdateResult.Text = Loc.F("set.updates.found", info.Version.ToString(3));
         CheckUpdatesNow = true;
+    }
+
+    // ---------------------------------------------------------------------
+    //  Atajo de teclado
+    // ---------------------------------------------------------------------
+
+    private static string Pretty(HotkeyCombo c) => c.ToString().Replace("+", " + ");
+
+    private void HotkeyCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        if (HotkeyCheck.IsChecked != true) StopRecording();
+        RefreshHotkeyUi();
+    }
+
+    /// <summary>Estado: el real si no se ha tocado nada; si no, «se aplicará al guardar».</summary>
+    private void RefreshHotkeyUi()
+    {
+        bool on = HotkeyCheck.IsChecked == true;
+        HotkeyPanel.IsEnabled = on;
+        HotkeyPanel.Opacity = on ? 1 : 0.5;
+        bool changed = on != _app.Settings.HotkeyEnabled || _hotkey.ToString() != _app.Settings.Hotkey;
+        string combo = _hotkey.ToString();
+        var (brush, text) =
+            changed ? ("TextFaint", Loc.T("set.hotkey.pending")) :
+            HotkeyService.GetStatus(_app.Settings) switch // en vivo: es rápido (FindWindow + un fichero)
+            {
+                HotkeyStatus.Active => ("Lime", Loc.F("set.hotkey.active", combo)),
+                HotkeyStatus.Busy => ("Yellow", Loc.F("set.hotkey.busy", combo)),
+                HotkeyStatus.NotRunning => ("Danger", Loc.T("set.hotkey.notrunning")),
+                _ => ("TextFaint", Loc.T("set.hotkey.disabled")),
+            };
+        HotkeyDot.Fill = (Brush)FindResource(brush);
+        HotkeyStatusText.Text = text;
+    }
+
+    private async void HotkeyRecord_Click(object sender, RoutedEventArgs e)
+    {
+        if (_recording)
+        {
+            StopRecording();
+            return;
+        }
+        _recording = true;
+        HotkeyRecordText.Text = "…";
+        SetHotkeyHint(Loc.T("set.hotkey.recording"), error: false);
+        // El vigía tiene registrada la combinación actual: si sigue vivo, se tragaría la tecla (¡y enfriaría!)
+        if (HotkeyService.IsAgentRunning())
+        {
+            HotkeyRecordButton.IsEnabled = false;
+            await _app.PauseHotkeyAsync();
+            HotkeyPaused = true;
+            HotkeyRecordButton.IsEnabled = true;
+        }
+        if (!_recording) return;
+        HotkeyRecordText.Text = Loc.T("set.hotkey.press");
+        HotkeyRecordButton.Focus();
+    }
+
+    private void StopRecording()
+    {
+        if (!_recording) return;
+        _recording = false;
+        HotkeyRecordText.Text = Pretty(_hotkey);
+        SetHotkeyHint(Loc.T("set.hotkey.change"), error: false);
+    }
+
+    private void SetHotkeyHint(string text, bool error)
+    {
+        HotkeyHint.Text = text;
+        HotkeyHint.Foreground = (Brush)FindResource(error ? "Danger" : "TextFaint");
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!_recording || HotkeyRecordText.Text == "…") return;
+        e.Handled = true;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.Escape)
+        {
+            StopRecording();
+            return;
+        }
+
+        uint mods = 0;
+        var km = Keyboard.Modifiers;
+        if (km.HasFlag(ModifierKeys.Control)) mods |= HotkeyCombo.ModCtrl;
+        if (km.HasFlag(ModifierKeys.Alt)) mods |= HotkeyCombo.ModAlt;
+        if (km.HasFlag(ModifierKeys.Shift)) mods |= HotkeyCombo.ModShift;
+        if (km.HasFlag(ModifierKeys.Windows)) mods |= HotkeyCombo.ModWin;
+
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
+        {
+            // Solo modificadores por ahora: enseñar lo que lleva pulsado
+            var partial = new HotkeyCombo(mods, 0).ToString().Replace("+?", "").Replace("?", "");
+            HotkeyRecordText.Text = (partial.Length > 0 ? partial.Replace("+", " + ") + " + " : "") + "…";
+            return;
+        }
+
+        var combo = new HotkeyCombo(mods, (uint)KeyInterop.VirtualKeyFromKey(key));
+        string? error =
+            HotkeyCombo.KeyName(combo.Vk) == null ? Loc.T("set.hotkey.err.key") :
+            combo.ModifierCount < 2 ? Loc.T("set.hotkey.err.mods") :
+            HotkeyService.AltGrCharacter(combo) is string ch ? Loc.F("set.hotkey.err.altgr", combo, ch) :
+            !HotkeyService.IsAvailable(combo) ? Loc.F("set.hotkey.err.busy", combo) :
+            null;
+        if (error != null)
+        {
+            HotkeyRecordText.Text = Loc.T("set.hotkey.press");
+            SetHotkeyHint(error, error: true);
+            return;
+        }
+
+        _hotkey = combo;
+        _recording = false;
+        HotkeyRecordText.Text = Pretty(_hotkey);
+        SetHotkeyHint(Loc.T("set.hotkey.change"), error: false);
+        RefreshHotkeyUi();
+    }
+
+    private void HotkeyReset_Click(object sender, RoutedEventArgs e)
+    {
+        _recording = false;
+        _hotkey = HotkeyCombo.Default;
+        HotkeyRecordText.Text = Pretty(_hotkey);
+        SetHotkeyHint(Loc.T("set.hotkey.change"), error: false);
+        RefreshHotkeyUi();
     }
 
     // ---------------------------------------------------------------------
@@ -403,6 +542,8 @@ public partial class SettingsWindow : Window
         var s = _edit.Clone();
         s.Language = SelectedLanguage;
         s.CheckUpdates = UpdatesCheck.IsChecked == true;
+        s.HotkeyEnabled = HotkeyCheck.IsChecked == true;
+        s.Hotkey = _hotkey.ToString();
         s.Backend = SelectedBackend;
         s.FanControlExePath = ExePath;
         s.NormalConfigPath = (ConfigList.SelectedItem as ListBoxItem)?.Tag as string;

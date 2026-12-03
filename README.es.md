@@ -17,7 +17,7 @@ Además es un poco ridículo a propósito: memes actuales (FAAAH, 6 7, aura, la 
 El instalador:
 - instala en `C:\Program Files\FanMaxxxing`;
 - crea accesos en el menú Inicio (*FanMaxxxing*, *Enfriar y apagar*, *Enfriar ahora*, *Modo simulación*, *Léeme*) y dos en el escritorio;
-- se desinstala desde **Configuración › Aplicaciones**. Al desinstalar cierra la app si está abierta (devolviendo antes los ventiladores a la normalidad) y borra sus tareas programadas. Tus ajustes se quedan en `%LOCALAPPDATA%\FanMaxxxing`.
+- se desinstala desde **Configuración › Aplicaciones**. Al desinstalar cierra la app si está abierta (devolviendo antes los ventiladores a la normalidad) y borra sus tareas programadas y el vigía del atajo de teclado. Tus ajustes se quedan en `%LOCALAPPDATA%\FanMaxxxing`.
 
 La app **busca actualizaciones al arrancar**. Si hay una Release nueva, aparece un aviso abajo con un botón **Actualizar** que descarga e instala el MSI nuevo.
 
@@ -26,7 +26,7 @@ La app **busca actualizaciones al arrancar**. Si hay una Release nueva, aparece 
 ## Cómo se usa
 
 1. Abre **FanMaxxxing**, o *Enfriar y apagar* para empezar directamente. Pedirá permisos de administrador, igual que FanControl. Para que no pregunte cada vez, activa en Ajustes «Abrir sin que Windows pregunte permisos».
-2. La primera vez, elige **idioma** y si quieres **sonido**.
+2. La primera vez, elige **idioma**, si quieres **sonido** y si quieres el **atajo de teclado**.
 3. Elige la **duración** (1, 2, 3 o 5 min, o **Personalizado** de 6 a 30 min) y qué hacer **al terminar**: nada, apagar, hibernar o suspender.
 4. Pulsa **MAXXEAR**. Ventiladores al 100 %, Windows no se suspende a mitad y al acabar todo vuelve a automático.
 5. Si elegiste apagar, hay una cuenta atrás cancelable (30 s por defecto).
@@ -34,6 +34,15 @@ La app **busca actualizaciones al arrancar**. Si hay una Release nueva, aparece 
 > **Primera vez en tu PC gaming:** abre ⚙ Ajustes y pulsa **«🧪 Probar 10 segundos»**. Si oyes el despegue, todo está bien.
 
 Al cerrar la ventana pregunta si estás seguro y cierra la app del todo (sin icono en la bandeja).
+
+### Atajo de teclado: enfriar sin abrir nada
+
+Pulsa **Ctrl+Alt+F** cuando quieras, aunque FanMaxxxing esté cerrado: se abre y empieza a enfriar con lo último que elegiste (duración y qué hacer al terminar). Si ya está abierto empieza al momento; si ya está enfriando, solo sale delante. Un aviso te dice que ha sido el atajo, por si lo pulsaste sin querer.
+
+- Para escuchar el atajo con la app cerrada, arranca con Windows un **vigía** mínimo (`FanMaxxxing.exe --hotkey-agent`): sin ventana ni icono en la bandeja, unos 6 MB de RAM. Lo verás en **Administrador de tareas › Inicio**.
+- En la barra de título, la insignia **⌨ Ctrl+Alt+F** indica que está activo (amarilla si otra app ya usa esa combinación). Haz clic para cambiarlo.
+- En **⚙ Ajustes › Atajo de teclado** puedes quitarlo o grabar otra combinación. Rechaza las que ya usa otra app y las Ctrl+Alt que con tu teclado escribirían un carácter con AltGr (Ctrl+Alt+E = € en español).
+- Dos pulsaciones seguidas cuentan como una.
 
 **Idiomas:** English, Español, Français, Deutsch, Italiano, Português, 简体中文. Cada uno tiene sus propios memes, no traducciones literales.
 

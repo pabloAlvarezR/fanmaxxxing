@@ -184,6 +184,13 @@ public partial class MainWindow : Window
         {
             CancelPowerCountdown();
             _ = StartCooldownAsync(o.Minutes ?? _app.Settings.DurationMinutes, o.Then ?? _app.Settings.AfterAction);
+            // Lanzado con el atajo: decir por qué ha arrancado solo y cómo pararlo si fue sin querer
+            if (o.FromHotkey)
+                ShowToast("⌨", Loc.F("toast.hotkey.title", _app.Settings.Hotkey), Loc.T("toast.hotkey.text"), TimeSpan.FromSeconds(6));
+        }
+        else if (o.StartNow && o.FromHotkey)
+        {
+            ShowToast("⌨", Loc.F("toast.hotkey.title", _app.Settings.Hotkey), Loc.T("toast.hotkey.busy"), TimeSpan.FromSeconds(4));
         }
 
 #if DEBUG
@@ -1246,7 +1253,13 @@ public partial class MainWindow : Window
             return;
         }
         var win = new SettingsWindow(_app) { Owner = this };
-        if (win.ShowDialog() != true) return;
+        bool saved = win.ShowDialog() == true;
+        if (!saved)
+        {
+            // Si se paró el vigía para grabar una combinación, vuelve a arrancar
+            if (win.HotkeyPaused) await _app.ApplyHotkeyAsync(restart: false);
+            return;
+        }
 
         string oldLang = Loc.Current;
         _app.ApplyNewSettings(win.Result!);
@@ -1255,6 +1268,7 @@ public partial class MainWindow : Window
         RefreshRank();
         SimBadge.Visibility = _app.ForceSimulation || _app.Settings.Backend == BackendKind.Simulation ? Visibility.Visible : Visibility.Collapsed;
 
+        _ = _app.ApplyHotkeyAsync(restart: false);
         if (win.CheckUpdatesNow) await CheckForUpdatesAsync(manual: true);
 
         // El idioma se aplica reiniciando la app
@@ -1269,6 +1283,32 @@ public partial class MainWindow : Window
                 _app.Restart();
             }
         }
+    }
+
+    private void HotkeyBadge_Click(object sender, RoutedEventArgs e) => SettingsButton_Click(sender, e);
+
+    /// <summary>Insignia del atajo en la barra de título: activo (cian), ocupado (amarillo), caído (gris) u oculta.</summary>
+    public void RefreshHotkeyBadge()
+    {
+        var combo = _app.Settings.Hotkey;
+        var (text, tip, color) = _app.HotkeyState switch
+        {
+            HotkeyStatus.Active => ("⌨ " + combo, Loc.F("badge.hotkey.tip", combo), (Color)FindResource("CyanColor")),
+            HotkeyStatus.Busy => ("⚠ " + Loc.F("badge.hotkey.busy", combo), Loc.F("badge.hotkey.busy.tip", combo), (Color)FindResource("YellowColor")),
+            HotkeyStatus.NotRunning => ("⌨ " + Loc.F("badge.hotkey.off", combo), Loc.T("badge.hotkey.off.tip"), Color.FromRgb(0x8D, 0x97, 0xC0)),
+            _ => ((string?)null, (string?)null, Colors.Transparent),
+        };
+        if (text == null)
+        {
+            HotkeyBadge.Visibility = Visibility.Collapsed;
+            return;
+        }
+        HotkeyBadgeText.Text = text;
+        HotkeyBadgeText.Foreground = new SolidColorBrush(color);
+        HotkeyBadge.Background = new SolidColorBrush(Color.FromArgb(0x22, color.R, color.G, color.B));
+        HotkeyBadge.BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, color.R, color.G, color.B));
+        HotkeyBadge.ToolTip = tip;
+        HotkeyBadge.Visibility = Visibility.Visible;
     }
 
     private void MinimizeButton_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

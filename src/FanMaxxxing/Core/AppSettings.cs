@@ -66,6 +66,14 @@ public sealed class AppSettings
     /// <summary>La ventana de bienvenida (idioma + sonido) ya se mostró.</summary>
     public bool SetupDone { get; set; }
 
+    // --- Atajo de teclado global ---
+    /// <summary>Atajo global (funciona con la app cerrada gracias al vigía que arranca con Windows).</summary>
+    public bool HotkeyEnabled { get; set; } = true;
+    /// <summary>Combinación, p. ej. «Ctrl+Alt+F».</summary>
+    public string Hotkey { get; set; } = HotkeyCombo.Default.ToString();
+    /// <summary>Ya se ha contado que existe el atajo (en la bienvenida o con un aviso al actualizar).</summary>
+    public bool HotkeyIntroShown { get; set; }
+
     public Stats Stats { get; set; } = new();
 
     public AppSettings Clone()
@@ -84,6 +92,7 @@ public sealed class AppSettings
         PowerCountdownSeconds = Math.Clamp(PowerCountdownSeconds, 5, 300);
         ExcludedControlIds ??= new();
         Stats ??= new();
+        Hotkey = HotkeyCombo.ParseOrDefault(Hotkey).ToString();
         if (!Enum.IsDefined(Backend)) Backend = BackendKind.Auto;
         if (!Enum.IsDefined(AfterAction)) AfterAction = AfterAction.Nothing;
     }

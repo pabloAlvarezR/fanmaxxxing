@@ -38,8 +38,8 @@
                Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
     </UI>
 
-    <!-- Cerrar FanMaxxxing si está abierto (al actualizar o desinstalar). El mensaje de fin de sesión
-         hace que la app devuelva los ventiladores a la normalidad antes de cerrarse. -->
+    <!-- Cerrar FanMaxxxing si está abierto (al actualizar o desinstalar), también el vigía del atajo.
+         El mensaje de fin de sesión hace que la app devuelva los ventiladores a la normalidad antes de cerrarse. -->
     <util:CloseApplication Id="CloseFanMaxxxing" Target="FanMaxxxing.exe"
                            CloseMessage="no" EndSessionMessage="yes" ElevatedEndSessionMessage="yes"
                            TerminateProcess="1" Timeout="10" RebootPrompt="no" />
@@ -49,8 +49,15 @@
                  Before="CleanupTasks" Sequence="execute" />
     <CustomAction Id="CleanupTasks" DllEntry="WixQuietExec" BinaryRef="Wix4UtilCA_X64"
                   Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- Al desinstalar, como el usuario: quitar el vigía del atajo de teclado del arranque de Windows (HKCU) -->
+    <SetProperty Id="CleanupUser" Value="&quot;[INSTALLFOLDER]FanMaxxxing.exe&quot; --uninstall-user-cleanup"
+                 Before="CleanupUser" Sequence="execute" />
+    <CustomAction Id="CleanupUser" DllEntry="WixQuietExec" BinaryRef="Wix4UtilCA_X64"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
       <Custom Action="CleanupTasks" Before="RemoveFiles"
+              Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="CleanupUser" Before="RemoveFiles"
               Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
     </InstallExecuteSequence>
 

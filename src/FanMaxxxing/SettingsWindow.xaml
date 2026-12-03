@@ -99,6 +99,32 @@
                     </StackPanel>
                 </Border>
 
+                <!-- ===================== ATAJO DE TECLADO ===================== -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H}" Text="{loc:T set.hotkey}" />
+                        <CheckBox x:Name="HotkeyCheck" Style="{StaticResource Switch}" Content="{loc:T set.hotkey.enable}"
+                                  Checked="HotkeyCheck_Changed" Unchecked="HotkeyCheck_Changed" />
+                        <StackPanel x:Name="HotkeyPanel" Margin="48,6,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="HotkeyRecordButton" Style="{StaticResource GhostButton}" MinWidth="180" Click="HotkeyRecord_Click"
+                                        ToolTip="{loc:T set.hotkey.change}">
+                                    <TextBlock x:Name="HotkeyRecordText" FontFamily="{StaticResource NumFont}" FontSize="15" FontWeight="SemiBold" />
+                                </Button>
+                                <Button Style="{StaticResource GhostButton}" Margin="8,0,0,0" Content="{loc:T set.hotkey.reset}" Click="HotkeyReset_Click" />
+                            </StackPanel>
+                            <TextBlock x:Name="HotkeyHint" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="{loc:T set.hotkey.change}" />
+                            <Border CornerRadius="10" Background="#0D1226" Padding="12,8" Margin="0,8,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="HotkeyDot" Width="10" Height="10" Fill="{StaticResource TextFaint}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="HotkeyStatusText" Margin="10,0,0,0" TextWrapping="Wrap" FontSize="12.5" VerticalAlignment="Center" MaxWidth="560" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="48,8,0,0" Text="{loc:T set.hotkey.hint}" />
+                    </StackPanel>
+                </Border>
+
                 <!-- ===================== MOTOR ===================== -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>

@@ -7,6 +7,7 @@ namespace FanMaxxxing.Core;
 ///   --then shutdown|hibernate|sleep|nothing
 ///   --sim                   modo simulación (no toca hardware)
 ///   --no-elevate            no pedir permisos de administrador
+///   --hotkey                lo ha lanzado el atajo de teclado global (vigía)
 /// </summary>
 public sealed class LaunchOptions
 {
@@ -18,6 +19,8 @@ public sealed class LaunchOptions
     public bool Simulation { get; set; }
     public bool NoElevate { get; set; }
     public bool FromTask { get; set; }
+    /// <summary>Lo ha lanzado el atajo de teclado global (el vigía).</summary>
+    public bool FromHotkey { get; set; }
 
     /// <summary>Solo depuración: guarda una captura de la ventana en esta ruta tras <see cref="SnapDelay"/> s y sale.</summary>
     public string? SnapPath { get; set; }
@@ -81,6 +84,9 @@ public sealed class LaunchOptions
                     break;
                 case "--from-task":
                     o.FromTask = true;
+                    break;
+                case "--hotkey":
+                    o.FromHotkey = true;
                     break;
 #if DEBUG
                 case "--snap":

@@ -16,6 +16,8 @@ public partial class App : Application
     public SoundFx Sound { get; private set; } = new();
     public ISensorSource Sensors { get; private set; } = null!;
     public bool ForceSimulation { get; private set; }
+    /// <summary>Cómo está el atajo de teclado global (se actualiza al arrancar y al guardar Ajustes).</summary>
+    public HotkeyStatus HotkeyState { get; private set; } = HotkeyStatus.Disabled;
 
     private HardwareService? Hardware => Sensors as HardwareService;
     private SimulatedSensors? Sim => Sensors as SimulatedSensors;
@@ -100,12 +102,16 @@ public partial class App : Application
         }
 #endif
 
-        // 5) Primera vez: idioma y sonido (solo una vez en la vida)
+        // 5) Primera vez: idioma, sonido y atajo (solo una vez en la vida).
+        //    Quien viene de una versión sin atajo no ve la bienvenida: se le cuenta con un aviso.
+        bool announceHotkey = Settings.SetupDone && !Settings.HotkeyIntroShown;
+        if (!Settings.HotkeyIntroShown) Settings.Hotkey = HotkeyService.SuggestDefault().ToString();
         if (!Settings.SetupDone)
         {
             var welcome = new FirstRunWindow(Settings);
             welcome.ShowDialog();
             Settings.SetupDone = true;
+            Settings.HotkeyIntroShown = true;
             SaveSettings();
             Loc.Init(Settings.Language);
         }
@@ -122,7 +128,38 @@ public partial class App : Application
         _main.HandleLaunch(opts);
 
         _ = RecoverIfNeededAsync();
+#if DEBUG
+        if (opts.SnapPath != null) return; // capturas de depuración: no tocar el vigía real
+#endif
+        _ = StartupHotkeyAsync(announceHotkey);
     }
+
+    // =====================================================================
+    //  Atajo de teclado global
+    // =====================================================================
+
+    private async Task StartupHotkeyAsync(bool announce)
+    {
+        await ApplyHotkeyAsync(restart: false);
+        if (!announce || _exiting) return;
+        Settings.HotkeyIntroShown = true;
+        SaveSettings();
+        if (HotkeyState != HotkeyStatus.Active) return;
+        await Task.Delay(1500); // que no pise al aviso de recuperación, si lo hay
+        _main?.ShowToast("⌨", Loc.F("toast.hotkey.new.title", Settings.Hotkey), Loc.T("toast.hotkey.new.text"), TimeSpan.FromSeconds(12));
+    }
+
+    /// <summary>Deja el vigía como dicen los ajustes (arrancado, relanzado o quitado) y refresca la insignia.</summary>
+    public async Task ApplyHotkeyAsync(bool restart)
+    {
+        var s = Settings.Clone();
+        HotkeyState = await Task.Run(() => HotkeyService.Apply(s, restart));
+        Log.Info($"Atajo {s.Hotkey}: {HotkeyState}");
+        _main?.RefreshHotkeyBadge();
+    }
+
+    /// <summary>Para el vigía mientras se graba una combinación nueva (si no, se tragaría la tecla).</summary>
+    public Task PauseHotkeyAsync() => Task.Run(HotkeyService.StopAgent);
 
     /// <summary>La versión 1.1 podía arrancar con Windows; esa opción ya no existe, así que limpiamos su tarea.</summary>
     private static void RemoveLegacyStartupTask()
