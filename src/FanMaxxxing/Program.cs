@@ -5,7 +5,7 @@ namespace FanMaxxxing;
 
 /// <summary>
 /// Punto de entrada propio: permite tareas "sin interfaz" (el vigía del atajo de teclado y las que usa
-/// el desinstalador) sin llegar a crear la aplicación WPF.
+/// el instalador) sin llegar a crear la aplicación WPF.
 /// </summary>
 public static class Program
 {
@@ -30,6 +30,18 @@ public static class Program
                 Log.Error("Limpieza de desinstalación", ex);
                 return 1;
             }
+        }
+
+        if (Has("--install-driver"))
+        {
+            // Lo ejecuta el instalador (como SYSTEM): instalar o actualizar el driver PawnIO incluido.
+            if (!PawnIoDriver.NeedsInstall) return 0;
+            return PawnIoDriver.Install(out _) switch
+            {
+                PawnIoDriver.InstallResult.Installed => 0,
+                PawnIoDriver.InstallResult.InstalledRebootNeeded => 3010,
+                _ => 1,
+            };
         }
 
         if (Has("--uninstall-user-cleanup"))

@@ -16,6 +16,7 @@ It's also a bit ridiculous on purpose: current memes (FAAAH, 6 7, aura, la peace
 
 The installer:
 - installs to `C:\Program Files\FanMaxxxing`;
+- installs (or updates) the **PawnIO** fan driver it carries inside, silently: nothing else to download;
 - adds Start menu shortcuts (*FanMaxxxing*, *Cool down and shut down*, *Cool down now*, *Simulation mode*, *README*) and two desktop shortcuts;
 - can be removed from **Settings › Apps**. Uninstalling closes the app if it's running (restoring the fans first), removes its scheduled tasks and the keyboard shortcut watcher. Your settings stay in `%LOCALAPPDATA%\FanMaxxxing`.
 
@@ -26,12 +27,12 @@ The app **checks for updates at startup**. When a new release is published, a no
 Silent install without desktop shortcuts:
 
 ```powershell
-msiexec /i FanMaxxxing-1.3.0-Setup-en.msi /qb DESKTOPSHORTCUTS=0
+msiexec /i FanMaxxxing-1.4.0-Setup-en.msi /qb DESKTOPSHORTCUTS=0
 ```
 
 ## Usage
 
-1. Open **FanMaxxxing**, or *Cool down and shut down* to start right away. It asks for administrator rights, like FanControl does. Enable "Open without UAC" in Settings to skip the prompt.
+1. Open **FanMaxxxing**, or *Cool down and shut down* to start right away. It asks for administrator rights, because talking to the fans needs them. Enable "Open without UAC" in Settings to skip the prompt.
 2. The first time, choose your **language**, whether you want **sound** and whether you want the **keyboard shortcut**.
 3. Pick a **duration** (1, 2, 3 or 5 min, or **Custom** from 6 to 30 min) and what to do **when done**: nothing, shut down, hibernate or sleep.
 4. Hit **MAXX IT**. Fans go to 100 %, Windows won't sleep in the middle, and everything returns to auto at the end.
@@ -54,20 +55,15 @@ Press **Ctrl+Alt+F** anytime, even with FanMaxxxing closed: it opens and starts 
 
 ## How it controls the fans
 
-### FanControl engine (recommended)
+FanMaxxxing works on its own: no other fan program needed.
 
-Uses [FanControl by Rem0o](https://github.com/Rem0o/FanControl.Releases) through its official command line (`FanControl.exe -c config.json`, which switches configs live):
+- **Motherboard and GPU fans** are driven with [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL-2.0, built in). It talks to the fan chip on the motherboard (ITE, Nuvoton, Fintek…) and to NVIDIA/AMD graphics cards.
+- **The PawnIO driver** ([namazso/PawnIO](https://github.com/namazso/PawnIO), GPL-2.0) is what lets it reach the motherboard chip and read the CPU temperature. The official, signed installer ships inside FanMaxxxing: the MSI installs or updates it silently, and if it's missing the app offers to install it with one click (⚙ Settings › Fans). FanMaxxxing checks the installer's hash before running it. It stays installed if you uninstall FanMaxxxing, because other programs use it too. Details in [`third_party/PawnIO`](third_party/PawnIO/README.md).
+- At the start it sets every fan to **100 %** (it re-applies every 10 s in case the BIOS takes them back) and at the end it **hands them back to the BIOS or graphics driver**.
+- In Settings you can untick fans you don't want at max (e.g. a pump).
+- If another fan program is open (FanControl, SpeedFan, Argus Monitor), it warns you to close it: both would fight over the same chip.
 
-1. Reads **your normal config** from FanControl's `Configurations` folder ("Automatic" = the one FanControl saved last, i.e. your active one).
-2. Generates a copy, `FanMaxxxing_MAX.json`, with every fan set to **manual 100 %**. Nothing else in your config changes.
-3. Loads that copy, waits, then **reloads your normal config**.
-4. If FanControl was closed when it started, it closes it again (optional).
-
-In Settings you can untick fans you don't want at max (e.g. a pump) or use a MAX config you made by hand.
-
-### Direct engine (experimental)
-
-For people without FanControl. Controls motherboard and GPU fans with [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), the same library FanControl uses internally. Needs the **PawnIO** driver (FanControl installs it, or get it from pawnio.eu) and FanControl closed.
+**Limits:** on most laptops and some branded PCs (Dell, HP, Lenovo…) the fans are managed by closed firmware (the embedded controller) that no generic tool can drive. There FanMaxxxing still reads temperatures and controls the graphics card fan, if it has one.
 
 ### Simulation
 
@@ -76,8 +72,8 @@ Fake temperatures to try the app without touching hardware: `FanMaxxxing.exe --s
 ## Reliability
 
 - **Always returns to auto**: restoring happens in a `finally` block, so it runs on cancel, error or exit.
-- **If the app dies mid-cooldown** (crash, killed process, power cut), a marker file lets it restore your FanControl config the next time it opens.
-- **If Windows shuts down mid-cooldown**, it restores your config before exiting.
+- **If the app dies mid-cooldown** (crash, killed process, power cut), a marker file lets it hand the fans back to the BIOS the next time it opens.
+- **If Windows shuts down mid-cooldown**, it hands the fans back before exiting.
 - **No memory leaks**: a single render loop that stops when the window is hidden or minimized, a fixed-size particle pool, frozen brushes, LibreHardwareMonitor history disabled, timers stopped and events unhooked on exit. Tested with 28 back-to-back cooldowns: flat managed memory (~3.8 MB) and stable handles and GDI/USER objects.
 - Animations capped at 40 fps (24 in reduced mode), so the UI doesn't heat the GPU you're trying to cool.
 - Rotating log (max 1 MB) in `%LOCALAPPDATA%\FanMaxxxing\log.txt`.
@@ -135,11 +131,12 @@ The update check only works if the repository is **public**.
 
 ```
 src/FanMaxxxing/
-  Core/      engines (FanControl, direct, simulation), cooldown, sensors, power, settings, updates, i18n
+  Core/      fan engine (LibreHardwareMonitor + PawnIO) and simulation, cooldown, sensors, power, settings, updates, i18n
   UI/        animated fan, particles, meme text, temperature cards
   Strings/   language files (en, es, fr, de, it, pt, zh)
   MainWindow / SettingsWindow / FirstRunWindow / App / Program
 installer/   WiX project for the MSI (en-US and es-ES)
+third_party/ PawnIO driver installer (official, unmodified)
 docs/        screenshots
 ```
 
@@ -147,10 +144,10 @@ Debug builds have extra testing options: `--debug-seconds N`, `--debug-loop` (me
 
 ## Known issues
 
-- **"No fans found"**: your FanControl version stores its config differently. Create a config in FanControl with every fan at manual 100 %, save it, and select it in Settings → "Use my own MAX config".
+- **"No controllable fans"**: check ⚙ Settings › Fans. If the driver is missing, install it there. If it's installed and still nothing shows up, your motherboard's fan chip isn't supported by LibreHardwareMonitor yet, or it's a laptop or branded PC whose firmware owns the fans. In some BIOSes, fans set to "Full speed" or a fixed mode ignore software control: set them to "Normal" or "Smart Fan".
 - **The PC doesn't shut down**: an app with unsaved changes is blocking it. Enable "Force apps to close" in Settings (those changes will be lost).
-- **CPU shows "--"**: CPU temperature needs administrator rights and the PawnIO driver. Without it, cooling still works on a timer.
+- **CPU shows "--"**: CPU temperature needs administrator rights and the PawnIO driver (⚙ Settings › Fans › Install driver).
 
 ## License
 
-[MIT](LICENSE). FanControl is closed-source software by Rémi Mercier and is **not** included; FanMaxxxing only calls its public command line. LibreHardwareMonitor is MPL-2.0.
+[MIT](LICENSE). LibreHardwareMonitor is MPL-2.0. The bundled PawnIO installer is GPL-2.0 and redistributed unmodified (source: [namazso/PawnIO](https://github.com/namazso/PawnIO)).

@@ -16,6 +16,7 @@ Además es un poco ridículo a propósito: memes actuales (FAAAH, 6 7, aura, la 
 
 El instalador:
 - instala en `C:\Program Files\FanMaxxxing`;
+- instala (o actualiza) en silencio el driver de ventiladores **PawnIO**, que va dentro: no hay que descargar nada más;
 - crea accesos en el menú Inicio (*FanMaxxxing*, *Enfriar y apagar*, *Enfriar ahora*, *Modo simulación*, *Léeme*) y dos en el escritorio;
 - se desinstala desde **Configuración › Aplicaciones**. Al desinstalar cierra la app si está abierta (devolviendo antes los ventiladores a la normalidad) y borra sus tareas programadas y el vigía del atajo de teclado. Tus ajustes se quedan en `%LOCALAPPDATA%\FanMaxxxing`.
 
@@ -25,7 +26,7 @@ La app **busca actualizaciones al arrancar**. Si hay una Release nueva, aparece 
 
 ## Cómo se usa
 
-1. Abre **FanMaxxxing**, o *Enfriar y apagar* para empezar directamente. Pedirá permisos de administrador, igual que FanControl. Para que no pregunte cada vez, activa en Ajustes «Abrir sin que Windows pregunte permisos».
+1. Abre **FanMaxxxing**, o *Enfriar y apagar* para empezar directamente. Pedirá permisos de administrador, porque hablar con los ventiladores los necesita. Para que no pregunte cada vez, activa en Ajustes «Abrir sin que Windows pregunte permisos».
 2. La primera vez, elige **idioma**, si quieres **sonido** y si quieres el **atajo de teclado**.
 3. Elige la **duración** (1, 2, 3 o 5 min, o **Personalizado** de 6 a 30 min) y qué hacer **al terminar**: nada, apagar, hibernar o suspender.
 4. Pulsa **MAXXEAR**. Ventiladores al 100 %, Windows no se suspende a mitad y al acabar todo vuelve a automático.
@@ -48,18 +49,22 @@ Pulsa **Ctrl+Alt+F** cuando quieras, aunque FanMaxxxing esté cerrado: se abre y
 
 ## Cómo controla los ventiladores
 
-- **FanControl (recomendado):** usa el [FanControl de Rem0o](https://github.com/Rem0o/FanControl.Releases) por su línea de comandos oficial (`FanControl.exe -c config.json`):
-  1. Genera una copia de tu config con todo en manual al 100 %.
-  2. La carga y espera el tiempo elegido.
-  3. Vuelve a cargar tu config normal.
-- **Directo (experimental):** controla los ventiladores con [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor). Necesita el driver PawnIO y FanControl cerrado.
+FanMaxxxing funciona solo: no hace falta ningún otro programa de ventiladores.
+
+- **Ventiladores de placa base y GPU:** los mueve con [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL-2.0, incluido), que habla con el chip de ventiladores de la placa (ITE, Nuvoton, Fintek…) y con las gráficas NVIDIA/AMD.
+- **Driver PawnIO** ([namazso/PawnIO](https://github.com/namazso/PawnIO), GPL-2.0): es lo que le deja llegar al chip de la placa y leer la temperatura de la CPU. El instalador oficial y firmado va dentro de FanMaxxxing: el MSI lo instala o actualiza en silencio y, si falta, la app ofrece instalarlo con un clic (⚙ Ajustes › Ventiladores). Antes de ejecutarlo comprueba su huella. Se queda aunque desinstales FanMaxxxing, porque lo usan otros programas. Más detalles en [`third_party/PawnIO`](third_party/PawnIO/README.md).
+- Al empezar pone todos los ventiladores al **100 %** (lo reaplica cada 10 s por si la BIOS los recupera) y al terminar **los devuelve a la BIOS o al driver gráfico**.
+- En Ajustes puedes desmarcar los que no quieras al máximo (p. ej. una bomba).
+- Si hay otro programa de ventiladores abierto (FanControl, SpeedFan, Argus Monitor), avisa para que lo cierres: se pelearían por el mismo chip.
+
+**Límites:** en la mayoría de portátiles y en algunos PCs de marca (Dell, HP, Lenovo…) los ventiladores los gobierna un firmware cerrado (el controlador embebido) que ninguna herramienta genérica puede mover. Ahí FanMaxxxing sigue leyendo temperaturas y controla el ventilador de la gráfica, si la hay.
 - **Simulación:** `FanMaxxxing.exe --sim`. Temperaturas de mentira; nunca apaga el PC de verdad.
 
 ## Fiabilidad
 
 - **Siempre vuelve a automático**, aunque canceles, haya un error o cierres la app.
-- **Si la app muere a mitad**, al volver a abrirla restaura tu config de FanControl.
-- **Si Windows se apaga a mitad**, restaura tu config antes de cerrarse.
+- **Si la app muere a mitad**, al volver a abrirla devuelve los ventiladores a la BIOS.
+- **Si Windows se apaga a mitad**, devuelve los ventiladores antes de cerrarse.
 - **Sin fugas de memoria**: probado con 28 enfriamientos seguidos, con memoria, handles y objetos GDI/USER estables.
 - Animaciones a 40 fps como máximo, para no calentar la GPU que queremos enfriar.
 
@@ -82,4 +87,4 @@ Más detalles (línea de comandos, estructura, problemas conocidos) en el [READM
 
 ## Licencia
 
-[MIT](LICENSE). FanControl es software de código cerrado de Rémi Mercier y **no** va incluido; FanMaxxxing solo usa su línea de comandos pública. LibreHardwareMonitor tiene licencia MPL-2.0.
+[MIT](LICENSE). LibreHardwareMonitor tiene licencia MPL-2.0. El instalador de PawnIO incluido es GPL-2.0 y se redistribuye sin modificar (código fuente: [namazso/PawnIO](https://github.com/namazso/PawnIO)).

@@ -46,7 +46,7 @@ public partial class App : Application
             return;
         }
 
-        // 2) Permisos de administrador (FanControl y los sensores de CPU los necesitan)
+        // 2) Permisos de administrador (el control de ventiladores y los sensores de CPU los necesitan)
         if (!Elevation.IsAdmin && !opts.NoElevate && !opts.Simulation)
         {
             if (WindowsIntegration.TryLaunchElevatedViaTask(args))
@@ -189,22 +189,20 @@ public partial class App : Application
     // =====================================================================
 
     /// <summary>Crea (o reutiliza) la fuente de sensores adecuada para el motor elegido.</summary>
-    public void ReconfigureSensors()
+    public void ReconfigureSensors(bool reopen = false)
     {
-        var kind = BackendFactory.Resolve(Settings, ForceSimulation);
-        bool wantSim = kind == BackendKind.Simulation;
-        bool wantBoard = kind == BackendKind.Direct;
+        bool wantSim = BackendFactory.Resolve(Settings, ForceSimulation) == BackendKind.Simulation;
 
         var current = Sensors;
         bool ok = current switch
         {
             SimulatedSensors => wantSim,
-            HardwareService hw => !wantSim && hw.HasMotherboard == wantBoard,
+            HardwareService => !wantSim && !reopen,
             _ => false,
         };
         if (ok) return;
 
-        ISensorSource fresh = wantSim ? new SimulatedSensors() : new HardwareService(wantBoard);
+        ISensorSource fresh = wantSim ? new SimulatedSensors() : new HardwareService();
         Sensors = fresh;
         if (current == null)
         {
@@ -221,18 +219,31 @@ public partial class App : Application
                 fresh.Start();
             });
         }
-        Log.Info($"Sensores: {(wantSim ? "simulados" : wantBoard ? "LHM + placa" : "LHM")}");
+        Log.Info($"Sensores: {(wantSim ? "simulados" : "LHM")}");
+    }
+
+    /// <summary>
+    /// Instala (o actualiza) el driver PawnIO que va dentro de FanMaxxxing y vuelve a abrir los sensores
+    /// para que LibreHardwareMonitor lo use. Devuelve el resultado y, si falla, el motivo.
+    /// </summary>
+    public async Task<(PawnIoDriver.InstallResult Result, string? Error)> InstallDriverAsync()
+    {
+        var (result, error) = await Task.Run(() =>
+        {
+            var r = PawnIoDriver.Install(out var err);
+            return (r, err);
+        });
+        if (result is PawnIoDriver.InstallResult.Installed or PawnIoDriver.InstallResult.InstalledRebootNeeded)
+            ReconfigureSensors(reopen: true);
+        return (result, error);
     }
 
     public IFanBackend CreateBackend()
     {
         ReconfigureSensors();
-        return BackendFactory.Resolve(Settings, ForceSimulation) switch
-        {
-            BackendKind.FanControl => new FanControlBackend(Settings),
-            BackendKind.Direct => new DirectBackend(Hardware!, Settings),
-            _ => new SimulationBackend(Sim!),
-        };
+        return BackendFactory.Resolve(Settings, ForceSimulation) == BackendKind.Simulation
+            ? new SimulationBackend(Sim!)
+            : new HardwareBackend(Hardware!, Settings);
     }
 
     public void SaveSettings() => SettingsStore.Save(Settings);
@@ -254,32 +265,24 @@ public partial class App : Application
         Log.Warn($"Marcador de recuperación encontrado ({m.Backend}, {m.StartedUtc:u}). Restaurando…");
         try
         {
-            switch (m.Backend)
+            if (m.Backend == BackendKind.Hardware)
             {
-                case BackendKind.FanControl:
-                    await Task.Run(() => FanControlBackend.RestoreCore(m.FanControlExe, m.NormalConfig, m.FanControlWasRunning,
-                        Settings.CloseFanControlIfItWasClosed));
-                    break;
-                case BackendKind.Direct:
-                    if (Hardware is { HasMotherboard: true } hw)
+                // Devolver todos los ventiladores al control de la BIOS/driver
+                if (Hardware is { } hw)
+                {
+                    await hw.SetBoostAsync(false);
+                }
+                else
+                {
+                    await Task.Run(async () =>
                     {
-                        await hw.SetBoostAsync(false);
-                    }
-                    else
-                    {
-                        await Task.Run(async () =>
-                        {
-                            using var temp = new HardwareService(true);
-                            temp.Start();
-                            await temp.SetBoostAsync(false);
-                        });
-                    }
-                    RecoveryMarker.Delete();
-                    break;
-                default:
-                    RecoveryMarker.Delete();
-                    break;
+                        using var temp = new HardwareService();
+                        temp.Start();
+                        await temp.SetBoostAsync(false);
+                    });
+                }
             }
+            RecoveryMarker.Delete();
             _main?.ShowToast("🩹", Loc.T("toast.recovered.title"), Loc.T("toast.recovered.text"), TimeSpan.FromSeconds(9));
         }
         catch (Exception ex)

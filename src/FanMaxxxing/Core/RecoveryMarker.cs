@@ -9,10 +9,8 @@ namespace FanMaxxxing.Core;
 /// </summary>
 public sealed class RecoveryMarker
 {
+    [System.Text.Json.Serialization.JsonConverter(typeof(LenientBackendKindConverter))]
     public BackendKind Backend { get; set; }
-    public string? FanControlExe { get; set; }
-    public string? NormalConfig { get; set; }
-    public bool FanControlWasRunning { get; set; }
     public DateTime StartedUtc { get; set; } = DateTime.UtcNow;
 
     public static void Write(RecoveryMarker marker)

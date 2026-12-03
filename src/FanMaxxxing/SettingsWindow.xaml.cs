@@ -14,8 +14,7 @@ public partial class SettingsWindow : Window
 {
     private readonly App _app;
     private readonly AppSettings _edit;
-    private readonly List<(string Id, CheckBox Box)> _controlChecks = new();
-    private readonly List<(string Id, CheckBox Box)> _directChecks = new();
+    private readonly List<(string Id, CheckBox Box)> _fanChecks = new();
     private bool _loading = true;
     private bool _noUacTaskOriginal;
     private bool _tasksKnown;
@@ -56,23 +55,9 @@ public partial class SettingsWindow : Window
         HotkeyRecordText.Text = Pretty(_hotkey);
         RefreshHotkeyUi();
 
-        switch (s.Backend)
-        {
-            case BackendKind.FanControl: BkFanControl.IsChecked = true; break;
-            case BackendKind.Direct: BkDirect.IsChecked = true; break;
-            case BackendKind.Simulation: BkSim.IsChecked = true; break;
-            default: BkAuto.IsChecked = true; break;
-        }
-        if (_app.ForceSimulation)
-        {
-            BkSim.IsChecked = true;
-            BkAuto.IsEnabled = BkFanControl.IsEnabled = BkDirect.IsEnabled = false;
-        }
-
-        ExePathBox.Text = FanControlLocator.FindExe(s.FanControlExePath) ?? s.FanControlExePath ?? "";
-        UseCustomMax.IsChecked = s.UseCustomMaxConfig;
-        CustomMaxBox.Text = s.CustomMaxConfigPath ?? "";
-        CloseFcCheck.IsChecked = s.CloseFanControlIfItWasClosed;
+        if (s.Backend == BackendKind.Simulation || _app.ForceSimulation) BkSim.IsChecked = true;
+        else BkHardware.IsChecked = true;
+        if (_app.ForceSimulation) BkHardware.IsEnabled = false;
 
         DurationSlider.Value = s.DurationMinutes;
         SmartStopCheck.IsChecked = s.SmartStop;
@@ -93,11 +78,21 @@ public partial class SettingsWindow : Window
         VersionText.Text = $"FanMaxxxing v{UpdateChecker.CurrentVersion.ToString(3)} · {(Elevation.IsAdmin ? Loc.T("set.admin.yes") : Loc.T("set.admin.no"))} · {AppPaths.DataDir}";
 
         UpdateSliderLabels();
-        RefreshConfigList();
-        RefreshDirectList();
+        RefreshDriverUi();
+        RefreshFanList();
         UpdateBackendPanels();
-        CustomMaxRow.IsEnabled = UseCustomMax.IsChecked == true;
         _loading = false;
+
+        // Si los sensores aún están detectando, refrescar la lista en cuanto terminen
+        if (_app.Sensors is HardwareService detecting && !detecting.WaitOpenedAsync().IsCompleted)
+        {
+            try { await detecting.WaitOpenedAsync().WaitAsync(TimeSpan.FromSeconds(30)); } catch { /* ignorar */ }
+            if (IsLoaded && ReferenceEquals(_app.Sensors, detecting))
+            {
+                RefreshFanList();
+                UpdateBackendPanels();
+            }
+        }
 
         // Consultar la tarea programada tarda un poco: en segundo plano.
         NoUacCheck.IsEnabled = false;
@@ -273,10 +268,7 @@ public partial class SettingsWindow : Window
     //  Motor
     // ---------------------------------------------------------------------
 
-    private BackendKind SelectedBackend =>
-        BkFanControl.IsChecked == true ? BackendKind.FanControl :
-        BkDirect.IsChecked == true ? BackendKind.Direct :
-        BkSim.IsChecked == true ? BackendKind.Simulation : BackendKind.Auto;
+    private BackendKind SelectedBackend => BkSim.IsChecked == true ? BackendKind.Simulation : BackendKind.Hardware;
 
     private void Backend_Changed(object sender, RoutedEventArgs e)
     {
@@ -288,186 +280,113 @@ public partial class SettingsWindow : Window
     {
         var temp = Collect();
         var kind = BackendFactory.Resolve(temp, _app.ForceSimulation);
-        FanControlPanel.Visibility = kind == BackendKind.FanControl || SelectedBackend == BackendKind.FanControl ? Visibility.Visible : Visibility.Collapsed;
-        DirectPanel.Visibility = kind == BackendKind.Direct ? Visibility.Visible : Visibility.Collapsed;
+        HardwarePanel.Visibility = kind == BackendKind.Hardware ? Visibility.Visible : Visibility.Collapsed;
 
-        BackendStatus st;
-        switch (kind)
-        {
-            case BackendKind.FanControl:
-                st = new FanControlBackend(temp).GetStatus();
-                break;
-            case BackendKind.Direct:
-                st = _app.Sensors is HardwareService { HasMotherboard: true } hw
-                    ? new DirectBackend(hw, temp).GetStatus()
-                    : new BackendStatus(true, Loc.T("be.direct.name"), Loc.T("set.direct.onsave"));
-                break;
-            default:
-                st = new BackendStatus(true, Loc.T("be.sim.title"), Loc.T("be.sim.text"));
-                break;
-        }
-        string prefix = SelectedBackend == BackendKind.Auto ? Loc.F("set.engine.autoprefix", kind) + " " : "";
-        BkStatus.Text = $"{prefix}{st.Title}. {st.Detail}";
+        BackendStatus st = kind == BackendKind.Simulation
+            ? new BackendStatus(true, Loc.T("be.sim.title"), Loc.T("be.sim.text"))
+            : _app.Sensors is HardwareService hw
+                ? new HardwareBackend(hw, temp).GetStatus()
+                : new BackendStatus(true, Loc.T("be.hw.name"), Loc.T("set.hw.onsave"));
+        BkStatus.Text = $"{st.Title}. {st.Detail}";
         BkDot.Fill = st.Ready ? (Brush)FindResource("Lime") : (Brush)FindResource("Danger");
     }
 
-    private void ExePathBox_LostFocus(object sender, RoutedEventArgs e)
-    {
-        RefreshConfigList();
-        UpdateBackendPanels();
-    }
+    // ---------------------------------------------------------------------
+    //  Driver PawnIO
+    // ---------------------------------------------------------------------
 
-    private void BrowseExe_Click(object sender, RoutedEventArgs e)
+    private void RefreshDriverUi()
     {
-        var dlg = new OpenFileDialog
+        var installed = PawnIoDriver.IsInstalled ? PawnIoDriver.InstalledVersion : null;
+        string bundled = PawnIoDriver.BundledVersion.ToString(3);
+        if (!PawnIoDriver.IsInstalled)
         {
-            Title = Loc.T("set.fc.browse.title"),
-            Filter = "FanControl|FanControl.exe|*.exe|*.exe",
-            FileName = "FanControl.exe",
-        };
-        if (File.Exists(ExePathBox.Text)) dlg.InitialDirectory = Path.GetDirectoryName(ExePathBox.Text);
-        if (dlg.ShowDialog(this) == true)
-        {
-            ExePathBox.Text = dlg.FileName;
-            RefreshConfigList();
-            UpdateBackendPanels();
+            DriverStatus.Text = Loc.T("set.driver.missing");
+            DriverDot.Fill = (Brush)FindResource("Danger");
+            DriverButtonText.Text = Loc.T("set.driver.install");
         }
-    }
-
-    private void DetectExe_Click(object sender, RoutedEventArgs e)
-    {
-        var found = FanControlLocator.FindExe(null);
-        if (found == null)
+        else if (PawnIoDriver.NeedsInstall)
         {
-            BkStatus.Text = Loc.T("set.fc.detect.none");
-            BkDot.Fill = (Brush)FindResource("Danger");
-            return;
+            DriverStatus.Text = Loc.F("set.driver.old", installed?.ToString(3) ?? "?", bundled);
+            DriverDot.Fill = (Brush)FindResource("Yellow");
+            DriverButtonText.Text = Loc.T("set.driver.update");
         }
-        ExePathBox.Text = found;
-        RefreshConfigList();
-        UpdateBackendPanels();
-    }
-
-    private string? ExePath => FanControlLocator.IsValidExe(ExePathBox.Text.Trim()) ? ExePathBox.Text.Trim() : null;
-
-    private void RefreshConfigList()
-    {
-        bool wasLoading = _loading;
-        _loading = true;
-        ConfigList.Items.Clear();
-        var configs = FanControlLocator.ListConfigs(ExePath).ToList();
-
-        // Si el usuario eligió una config fuera de la carpeta, también la mostramos
-        if (!string.IsNullOrWhiteSpace(_edit.NormalConfigPath) && File.Exists(_edit.NormalConfigPath) &&
-            !configs.Any(c => c.Equals(_edit.NormalConfigPath, StringComparison.OrdinalIgnoreCase)))
-            configs.Add(_edit.NormalConfigPath!);
-
-        var auto = new ListBoxItem
+        else
         {
-            Content = configs.Count > 0 ? Loc.F("set.fc.auto.now", Path.GetFileName(configs[0])) : Loc.T("set.fc.auto.none"),
-            Tag = null,
-        };
-        ConfigList.Items.Add(auto);
-        ListBoxItem selected = auto;
-        foreach (var c in configs)
-        {
-            var item = new ListBoxItem
-            {
-                Content = $"{Path.GetFileName(c)}   ·   {File.GetLastWriteTime(c):g}",
-                Tag = c,
-                ToolTip = c,
-            };
-            ConfigList.Items.Add(item);
-            if (c.Equals(_edit.NormalConfigPath, StringComparison.OrdinalIgnoreCase)) selected = item;
+            DriverStatus.Text = Loc.F("set.driver.ok", installed?.ToString(3) ?? bundled);
+            DriverDot.Fill = (Brush)FindResource("Lime");
         }
-        ConfigList.SelectedItem = selected;
-        _loading = wasLoading;
-        RefreshControls();
+        DriverButton.Visibility = PawnIoDriver.NeedsInstall ? Visibility.Visible : Visibility.Collapsed;
+        DriverButton.IsEnabled = Elevation.IsAdmin;
+        DriverButton.ToolTip = Elevation.IsAdmin ? null : Loc.T("set.needadmin");
     }
 
-    private void ConfigList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void Driver_Click(object sender, RoutedEventArgs e)
     {
-        if (_loading) return;
-        _edit.NormalConfigPath = (ConfigList.SelectedItem as ListBoxItem)?.Tag as string;
-        RefreshControls();
-        UpdateBackendPanels();
-    }
-
-    private void BrowseConfig_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new OpenFileDialog { Title = Loc.T("set.fc.normal"), Filter = "FanControl|*.json" };
-        if (ExePath != null && Directory.Exists(FanControlLocator.ConfigDir(ExePath))) dlg.InitialDirectory = FanControlLocator.ConfigDir(ExePath);
-        if (dlg.ShowDialog(this) == true)
-        {
-            _edit.NormalConfigPath = dlg.FileName;
-            RefreshConfigList();
-            UpdateBackendPanels();
-        }
-    }
-
-    private void RefreshControls()
-    {
-        // Guardamos lo que había marcado antes de redibujar
-        CaptureExclusions();
-        ControlsPanel.Children.Clear();
-        _controlChecks.Clear();
-
-        var path = FanControlLocator.ResolveNormalConfig(ExePath, (ConfigList.SelectedItem as ListBoxItem)?.Tag as string);
-        if (path == null)
-        {
-            ControlsPanel.Children.Add(Hint(Loc.T("set.fc.noconfig")));
-            return;
-        }
-
+        DriverButton.IsEnabled = SaveButton.IsEnabled = CancelButton.IsEnabled = TestButton.IsEnabled = false;
+        DriverButtonText.Text = Loc.T("set.driver.installing");
         try
         {
-            var controls = FanControlConfigTool.ListControlsFromFile(path);
-            if (controls.Count == 0)
+            var (result, error) = await _app.InstallDriverAsync();
+            RefreshDriverUi();
+            switch (result)
             {
-                ControlsPanel.Children.Add(Hint(Loc.T("set.fc.nofans")));
-                return;
+                case PawnIoDriver.InstallResult.Installed:
+                    DriverStatus.Text = Loc.T("set.driver.done");
+                    break;
+                case PawnIoDriver.InstallResult.InstalledRebootNeeded:
+                    DriverStatus.Text = Loc.T("set.driver.reboot");
+                    DriverDot.Fill = (Brush)FindResource("Yellow");
+                    break;
+                default:
+                    DriverStatus.Text = Loc.T("set.driver.fail") + " " + error;
+                    DriverDot.Fill = (Brush)FindResource("Danger");
+                    break;
             }
-            foreach (var c in controls)
+            // Los sensores se han vuelto a abrir con el driver: esperar a que detecten los ventiladores
+            if (_app.Sensors is HardwareService hw)
             {
-                string state = c.Enabled == false ? " · " + Loc.T("set.fc.disabled") : c.ManualNow ? $" · manual {c.ManualValue:0}%" : "";
-                var cb = new CheckBox
-                {
-                    Style = (Style)FindResource("Switch"),
-                    IsChecked = !_edit.ExcludedControlIds.Contains(c.Id),
-                    Content = new TextBlock
-                    {
-                        Inlines =
-                        {
-                            new System.Windows.Documents.Run(c.Name) { FontWeight = FontWeights.SemiBold },
-                            new System.Windows.Documents.Run($"   {c.Kind}{state}") { Foreground = (Brush)FindResource("TextFaint"), FontSize = 11.5 },
-                        },
-                    },
-                    ToolTip = c.Id,
-                };
-                _controlChecks.Add((c.Id, cb));
-                ControlsPanel.Children.Add(cb);
+                FansPanel.Children.Clear();
+                FansPanel.Children.Add(Hint(Loc.T("be.hw.detecting.text")));
+                await hw.WaitOpenedAsync().WaitAsync(TimeSpan.FromSeconds(30));
             }
         }
         catch (Exception ex)
         {
-            ControlsPanel.Children.Add(Hint(Loc.T("set.fc.readerror") + " " + ex.Message));
+            Log.Warn("Instalación del driver: " + ex.Message);
+        }
+        finally
+        {
+            SaveButton.IsEnabled = CancelButton.IsEnabled = TestButton.IsEnabled = true;
+            DriverButton.IsEnabled = Elevation.IsAdmin;
+            RefreshFanList();
+            UpdateBackendPanels();
         }
     }
 
-    private void RefreshDirectList()
+    // ---------------------------------------------------------------------
+    //  Ventiladores detectados (se pueden excluir, p. ej. una bomba)
+    // ---------------------------------------------------------------------
+
+    private void RefreshFanList()
     {
         CaptureExclusions();
-        DirectControlsPanel.Children.Clear();
-        _directChecks.Clear();
-        if (_app.Sensors is not HardwareService { HasMotherboard: true } hw)
+        FansPanel.Children.Clear();
+        _fanChecks.Clear();
+        if (_app.Sensors is not HardwareService hw)
         {
-            DirectControlsPanel.Children.Add(Hint(Loc.T("set.direct.choose")));
+            FansPanel.Children.Add(Hint(Loc.T("set.hw.onsave")));
+            return;
+        }
+        if (!hw.WaitOpenedAsync().IsCompleted)
+        {
+            FansPanel.Children.Add(Hint(Loc.T("be.hw.detecting.text")));
             return;
         }
         var list = hw.ControlList;
         if (list.Count == 0)
         {
-            DirectControlsPanel.Children.Add(Hint(HardwareService.PawnIoInstalled() ? Loc.T("set.direct.none") : Loc.T("be.direct.nopawnio")));
+            FansPanel.Children.Add(Hint(PawnIoDriver.NeedsInstall ? Loc.T("be.hw.nodriver.text") : Loc.T("set.hw.none")));
             return;
         }
         foreach (var (id, name) in list)
@@ -479,8 +398,10 @@ public partial class SettingsWindow : Window
                 Content = name,
                 ToolTip = id,
             };
-            _directChecks.Add((id, cb));
-            DirectControlsPanel.Children.Add(cb);
+            cb.Checked += (_, _) => { if (!_loading) UpdateBackendPanels(); };
+            cb.Unchecked += (_, _) => { if (!_loading) UpdateBackendPanels(); };
+            _fanChecks.Add((id, cb));
+            FansPanel.Children.Add(cb);
         }
     }
 
@@ -488,27 +409,10 @@ public partial class SettingsWindow : Window
 
     private void CaptureExclusions()
     {
-        foreach (var (id, box) in _controlChecks.Concat(_directChecks))
+        foreach (var (id, box) in _fanChecks)
         {
             _edit.ExcludedControlIds.Remove(id);
             if (box.IsChecked != true) _edit.ExcludedControlIds.Add(id);
-        }
-    }
-
-    private void UseCustomMax_Changed(object sender, RoutedEventArgs e)
-    {
-        CustomMaxRow.IsEnabled = UseCustomMax.IsChecked == true;
-        if (!_loading) UpdateBackendPanels();
-    }
-
-    private void BrowseCustomMax_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new OpenFileDialog { Title = Loc.T("set.fc.custommax"), Filter = "FanControl|*.json" };
-        if (ExePath != null && Directory.Exists(FanControlLocator.ConfigDir(ExePath))) dlg.InitialDirectory = FanControlLocator.ConfigDir(ExePath);
-        if (dlg.ShowDialog(this) == true)
-        {
-            CustomMaxBox.Text = dlg.FileName;
-            UseCustomMax.IsChecked = true;
         }
     }
 
@@ -545,11 +449,6 @@ public partial class SettingsWindow : Window
         s.HotkeyEnabled = HotkeyCheck.IsChecked == true;
         s.Hotkey = _hotkey.ToString();
         s.Backend = SelectedBackend;
-        s.FanControlExePath = ExePath;
-        s.NormalConfigPath = (ConfigList.SelectedItem as ListBoxItem)?.Tag as string;
-        s.UseCustomMaxConfig = UseCustomMax.IsChecked == true;
-        s.CustomMaxConfigPath = string.IsNullOrWhiteSpace(CustomMaxBox.Text) ? null : CustomMaxBox.Text.Trim();
-        s.CloseFanControlIfItWasClosed = CloseFcCheck.IsChecked == true;
         s.DurationMinutes = (int)DurationSlider.Value;
         s.SmartStop = SmartStopCheck.IsChecked == true;
         s.SmartStopCpuTemp = CpuTargetSlider.Value;
@@ -578,22 +477,17 @@ public partial class SettingsWindow : Window
 
         var temp = Collect();
         var kind = BackendFactory.Resolve(temp, _app.ForceSimulation);
-        IFanBackend backend;
-        switch (kind)
+        if (kind == BackendKind.Simulation)
         {
-            case BackendKind.FanControl:
-                backend = new FanControlBackend(temp);
-                break;
-            case BackendKind.Direct when _app.Sensors is HardwareService { HasMotherboard: true } hw:
-                backend = new DirectBackend(hw, temp);
-                break;
-            case BackendKind.Direct:
-                TestResult.Text = Loc.T("set.test.directfirst");
-                return;
-            default:
-                TestResult.Text = Loc.T("set.test.sim");
-                return;
+            TestResult.Text = Loc.T("set.test.sim");
+            return;
         }
+        if (_app.Sensors is not HardwareService hw)
+        {
+            TestResult.Text = Loc.T("set.test.savefirst");
+            return;
+        }
+        IFanBackend backend = new HardwareBackend(hw, temp);
 
         var st = backend.GetStatus();
         if (!st.Ready)

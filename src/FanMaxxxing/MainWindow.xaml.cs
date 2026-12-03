@@ -35,6 +35,7 @@ public partial class MainWindow : Window
 
     // Estado
     private bool _loaded;
+    private bool _driverOffered;
     private bool _reallyClosing;
     private bool _suppressPillEvents;
     private LaunchOptions? _pendingLaunch;
@@ -142,6 +143,7 @@ public partial class MainWindow : Window
 
         SimBadge.Visibility = _app.ForceSimulation || _app.Settings.Backend == BackendKind.Simulation ? Visibility.Visible : Visibility.Collapsed;
         NoAdminBadge.Visibility = Elevation.IsAdmin ? Visibility.Collapsed : Visibility.Visible;
+        _ = OfferDriverInstallAsync();
 
         if (_pendingLaunch != null)
         {
@@ -324,6 +326,45 @@ public partial class MainWindow : Window
     // =====================================================================
     //  Diálogo de confirmación
     // =====================================================================
+
+    /// <summary>
+    /// Si falta el driver PawnIO (o el instalado es antiguo), ofrecer instalar el que va dentro de FanMaxxxing.
+    /// Normalmente ya lo ha instalado el MSI; esto cubre el exe suelto y los fallos de instalación.
+    /// </summary>
+    private async Task OfferDriverInstallAsync()
+    {
+        if (_driverOffered) return;
+        _driverOffered = true;
+        if (BackendFactory.Resolve(_app.Settings, _app.ForceSimulation) != BackendKind.Hardware) return;
+        if (!Elevation.IsAdmin || !PawnIoDriver.NeedsInstall) return;
+
+        await Task.Delay(1200);
+        if (_reallyClosing || _engine.IsBusy) return;
+        bool update = PawnIoDriver.IsInstalled;
+        bool ok = await ConfirmAsync(Loc.T(update ? "confirm.driver.update.title" : "confirm.driver.title"),
+            Loc.T("confirm.driver.text"), Loc.T("confirm.driver.yes"), Loc.T("confirm.driver.no"));
+        if (!ok) return;
+
+        ShowToast("⏳", Loc.T("toast.driver.installing.title"), Loc.T("toast.driver.installing.text"), TimeSpan.FromSeconds(60));
+        var (result, error) = await _app.InstallDriverAsync();
+        switch (result)
+        {
+            case PawnIoDriver.InstallResult.Installed:
+                ShowToast("✔", Loc.T("toast.driver.ok.title"), Loc.T("toast.driver.ok.text"), TimeSpan.FromSeconds(7));
+                break;
+            case PawnIoDriver.InstallResult.InstalledRebootNeeded:
+                ShowToast("🔁", Loc.T("toast.driver.reboot.title"), Loc.T("toast.driver.reboot.text"), TimeSpan.FromSeconds(10));
+                break;
+            default:
+                ShowToast("⚠", Loc.T("toast.driver.fail.title"), error ?? "?", TimeSpan.FromSeconds(12), error: true);
+                break;
+        }
+        if (_app.Sensors is HardwareService hw)
+        {
+            try { await hw.WaitOpenedAsync().WaitAsync(TimeSpan.FromSeconds(30)); } catch { /* ignorar */ }
+        }
+        RefreshBackendStatus();
+    }
 
     private Task<bool> ConfirmAsync(string title, string text, string yes, string no)
     {

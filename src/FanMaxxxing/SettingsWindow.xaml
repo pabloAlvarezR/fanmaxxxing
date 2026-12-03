@@ -125,14 +125,12 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ===================== MOTOR ===================== -->
+                <!-- ===================== VENTILADORES ===================== -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource H}" Text="{loc:T set.engine}" />
                         <WrapPanel>
-                            <RadioButton x:Name="BkAuto" Style="{StaticResource Pill}" GroupName="bk" Content="{loc:T set.engine.auto}" Checked="Backend_Changed" />
-                            <RadioButton x:Name="BkFanControl" Style="{StaticResource Pill}" GroupName="bk" Content="FanControl" Checked="Backend_Changed" />
-                            <RadioButton x:Name="BkDirect" Style="{StaticResource Pill}" GroupName="bk" Content="{loc:T set.engine.direct}" Checked="Backend_Changed" />
+                            <RadioButton x:Name="BkHardware" Style="{StaticResource Pill}" GroupName="bk" Content="{loc:T set.engine.hw}" Checked="Backend_Changed" />
                             <RadioButton x:Name="BkSim" Style="{StaticResource Pill}" GroupName="bk" Content="{loc:T set.engine.sim}" Checked="Backend_Changed" />
                         </WrapPanel>
                         <Border CornerRadius="10" Background="#0D1226" Padding="12,8" Margin="0,4,0,0">
@@ -142,60 +140,32 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- FanControl -->
-                        <StackPanel x:Name="FanControlPanel" Margin="0,6,0,0">
-                            <TextBlock Style="{StaticResource Label}" Text="{loc:T set.fc.path}" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="ExePathBox" Style="{StaticResource DarkTextBox}" LostFocus="ExePathBox_LostFocus" />
-                                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Content="{loc:T set.browse}" Click="BrowseExe_Click" />
-                                <Button Grid.Column="2" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Content="{loc:T set.detect}" Click="DetectExe_Click" />
-                            </Grid>
-
-                            <TextBlock Style="{StaticResource Label}" Text="{loc:T set.fc.normal}" />
+                        <StackPanel x:Name="HardwarePanel" Margin="0,6,0,0">
+                            <!-- Driver PawnIO (va dentro de FanMaxxxing) -->
+                            <TextBlock Style="{StaticResource Label}" Text="{loc:T set.driver}" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <ListBox x:Name="ConfigList" MaxHeight="130" SelectionChanged="ConfigList_SelectionChanged" />
-                                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Margin="8,0,0,0" VerticalAlignment="Top" Content="{loc:T set.other}" Click="BrowseConfig_Click" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse x:Name="DriverDot" Width="10" Height="10" Fill="{StaticResource TextFaint}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="DriverStatus" Margin="10,0,12,0" TextWrapping="Wrap" FontSize="12.5" VerticalAlignment="Center" MaxWidth="440" />
+                                </StackPanel>
+                                <Button x:Name="DriverButton" Grid.Column="1" Style="{StaticResource GhostButton}" Click="Driver_Click"
+                                        Background="#2222D3EE" BorderBrush="{StaticResource Cyan}" VerticalAlignment="Center">
+                                    <TextBlock x:Name="DriverButtonText" Text="{loc:T set.driver.install}" />
+                                </Button>
                             </Grid>
-                            <TextBlock Style="{StaticResource Hint}" Text="{loc:T set.fc.auto.hint}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="{loc:T set.driver.hint}" />
 
-                            <TextBlock Style="{StaticResource Label}" Text="{loc:T set.fc.fans}" />
+                            <TextBlock Style="{StaticResource Label}" Text="{loc:T set.hw.fans}" />
                             <Border CornerRadius="8" Background="#0D1226" BorderBrush="#2B3560" BorderThickness="1" Padding="10,6" MaxHeight="200">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <StackPanel x:Name="ControlsPanel" />
+                                    <StackPanel x:Name="FansPanel" />
                                 </ScrollViewer>
                             </Border>
-
-                            <CheckBox x:Name="UseCustomMax" Style="{StaticResource Switch}" Margin="0,12,0,0" Checked="UseCustomMax_Changed" Unchecked="UseCustomMax_Changed"
-                                      Content="{loc:T set.fc.custommax}" />
-                            <Grid x:Name="CustomMaxRow" Margin="48,4,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="CustomMaxBox" Style="{StaticResource DarkTextBox}" />
-                                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Content="{loc:T set.browse}" Click="BrowseCustomMax_Click" />
-                            </Grid>
-                            <CheckBox x:Name="CloseFcCheck" Style="{StaticResource Switch}" Margin="0,8,0,0" Content="{loc:T set.fc.close}" />
-                        </StackPanel>
-
-                        <!-- Directo -->
-                        <StackPanel x:Name="DirectPanel" Margin="0,8,0,0">
-                            <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Text="{loc:T set.direct.hint}" />
-                            <TextBlock Style="{StaticResource Label}" Text="{loc:T set.direct.fans}" />
-                            <Border CornerRadius="8" Background="#0D1226" BorderBrush="#2B3560" BorderThickness="1" Padding="10,6" MaxHeight="180">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <StackPanel x:Name="DirectControlsPanel" />
-                                </ScrollViewer>
-                            </Border>
+                            <TextBlock Style="{StaticResource Hint}" Text="{loc:T set.hw.fans.hint}" />
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" Margin="0,14,0,0">

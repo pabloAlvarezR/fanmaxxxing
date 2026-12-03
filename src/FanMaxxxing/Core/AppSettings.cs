@@ -6,14 +6,29 @@ namespace FanMaxxxing.Core;
 
 public enum BackendKind
 {
-    /// <summary>FanControl si está instalado; si no, control directo.</summary>
-    Auto,
-    /// <summary>Cambia la configuración de FanControl (Rem0o) por línea de comandos.</summary>
-    FanControl,
-    /// <summary>Control directo con LibreHardwareMonitor (experimental).</summary>
-    Direct,
+    /// <summary>Ventiladores reales con LibreHardwareMonitor y el driver PawnIO (incluido).</summary>
+    Hardware,
     /// <summary>Nada real: temperaturas simuladas, para probar la app.</summary>
     Simulation,
+}
+
+/// <summary>
+/// Lee el motor de forma tolerante: los ajustes de versiones antiguas pueden traer motores que ya no
+/// existen («Auto», «Direct»…); en vez de dar el fichero por corrupto, pasan a <see cref="BackendKind.Hardware"/>.
+/// </summary>
+public sealed class LenientBackendKindConverter : JsonConverter<BackendKind>
+{
+    public override BackendKind Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.String &&
+            Enum.TryParse<BackendKind>(reader.GetString(), ignoreCase: true, out var kind) && Enum.IsDefined(kind))
+            return kind;
+        if (reader.TokenType is not (JsonTokenType.String or JsonTokenType.Number)) reader.Skip();
+        return BackendKind.Hardware;
+    }
+
+    public override void Write(Utf8JsonWriter writer, BackendKind value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value.ToString());
 }
 
 public enum AfterAction
@@ -49,13 +64,10 @@ public sealed class AppSettings
     public bool ForceCloseApps { get; set; }
 
     // --- Motor ---
-    public BackendKind Backend { get; set; } = BackendKind.Auto;
-    public string? FanControlExePath { get; set; }
-    public string? NormalConfigPath { get; set; }
-    public bool UseCustomMaxConfig { get; set; }
-    public string? CustomMaxConfigPath { get; set; }
+    [JsonConverter(typeof(LenientBackendKindConverter))]
+    public BackendKind Backend { get; set; } = BackendKind.Hardware;
+    /// <summary>Ventiladores (identificador de LibreHardwareMonitor) que no se ponen al 100 %, p. ej. una bomba.</summary>
     public List<string> ExcludedControlIds { get; set; } = new();
-    public bool CloseFanControlIfItWasClosed { get; set; } = true;
 
     // --- Extras ---
     public bool SoundEnabled { get; set; } = true;
@@ -93,7 +105,7 @@ public sealed class AppSettings
         ExcludedControlIds ??= new();
         Stats ??= new();
         Hotkey = HotkeyCombo.ParseOrDefault(Hotkey).ToString();
-        if (!Enum.IsDefined(Backend)) Backend = BackendKind.Auto;
+        if (!Enum.IsDefined(Backend)) Backend = BackendKind.Hardware;
         if (!Enum.IsDefined(AfterAction)) AfterAction = AfterAction.Nothing;
     }
 }

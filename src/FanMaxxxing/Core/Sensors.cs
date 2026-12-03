@@ -25,12 +25,11 @@ public interface ISensorSource : IDisposable
 }
 
 /// <summary>
-/// Sensores reales (y control directo opcional) con LibreHardwareMonitor.
+/// Sensores y control de ventiladores reales con LibreHardwareMonitor (placa base y GPU).
 /// Todo el acceso al hardware va serializado con un lock y en un único hilo de fondo para el sondeo.
 /// </summary>
 public sealed class HardwareService : ISensorSource
 {
-    private readonly bool _withMotherboard;
     private readonly object _sync = new();
     private readonly CancellationTokenSource _cts = new();
     private readonly AutoResetEvent _wake = new(false);
@@ -50,18 +49,15 @@ public sealed class HardwareService : ISensorSource
     private volatile string _status = Loc.T("sensors.starting");
     private volatile IReadOnlyCollection<string> _excluded = Array.Empty<string>();
 
-    public HardwareService(bool withMotherboard)
+    public HardwareService()
     {
-        _withMotherboard = withMotherboard;
         _waitHandles = new[] { _cts.Token.WaitHandle, _wake };
     }
 
     public event Action<SensorSnapshot>? Updated;
     public SensorSnapshot Latest => _latest;
     public string Status => _status;
-    public bool HasMotherboard => _withMotherboard;
-
-    /// <summary>Controles detectados (id, nombre) para el modo directo.</summary>
+    /// <summary>Ventiladores controlables detectados (id, nombre).</summary>
     public IReadOnlyList<(string Id, string Name)> ControlList
     {
         get
@@ -142,7 +138,7 @@ public sealed class HardwareService : ISensorSource
         {
             IsCpuEnabled = true,
             IsGpuEnabled = true,
-            IsMotherboardEnabled = _withMotherboard,
+            IsMotherboardEnabled = true,
             IsControllerEnabled = false,
             IsMemoryEnabled = false,
             IsStorageEnabled = false,
@@ -217,20 +213,16 @@ public sealed class HardwareService : ISensorSource
                     if (gpu != null && rank < bestGpuRank) { bestGpu = gpu; bestGpuRank = rank; }
                     if (gpu != null) watch = true;
                     foreach (var f in sensors.Where(s => s.SensorType == SensorType.Fan)) { _fans.Add(f); watch = true; }
-                    if (_withMotherboard)
-                        foreach (var c in sensors.Where(s => s.SensorType == SensorType.Control && s.Control != null))
-                        { _controls.Add(c); watch = true; }
+                    foreach (var c in sensors.Where(s => s.SensorType == SensorType.Control && s.Control != null))
+                    { _controls.Add(c); watch = true; }
                     break;
 
                 case HardwareType.Motherboard:
-                    if (_withMotherboard)
-                    {
-                        foreach (var f in sensors.Where(s => s.SensorType == SensorType.Fan)) { _fans.Add(f); watch = true; }
-                        foreach (var c in sensors.Where(s => s.SensorType == SensorType.Control && s.Control != null))
-                        { _controls.Add(c); watch = true; }
-                        boardCpu ??= PickByName(sensors.Where(s => s.SensorType == SensorType.Temperature), "CPU Core", "CPU");
-                        if (boardCpu != null) watch = true;
-                    }
+                    foreach (var f in sensors.Where(s => s.SensorType == SensorType.Fan)) { _fans.Add(f); watch = true; }
+                    foreach (var c in sensors.Where(s => s.SensorType == SensorType.Control && s.Control != null))
+                    { _controls.Add(c); watch = true; }
+                    boardCpu ??= PickByName(sensors.Where(s => s.SensorType == SensorType.Temperature), "CPU Core", "CPU");
+                    if (boardCpu != null) watch = true;
                     break;
             }
 
@@ -243,15 +235,13 @@ public sealed class HardwareService : ISensorSource
         var parts = new List<string>();
         parts.Add(_cpuTemp != null ? "CPU ✓" : "CPU ✗");
         parts.Add(_gpuTemp != null ? "GPU ✓" : "GPU ✗");
-        if (_withMotherboard) parts.Add(Loc.F("sensors.controls", _controls.Count));
+        parts.Add(Loc.F("sensors.controls", _controls.Count));
         _status = Loc.T("sensors.label") + " " + string.Join(" · ", parts);
-        Log.Info($"LHM abierto. {_status}. CPU={_cpuTemp?.Hardware.Name}/{_cpuTemp?.Name} GPU={_gpuTemp?.Hardware.Name}/{_gpuTemp?.Name} PawnIO={PawnIoInstalled()}");
-    }
-
-    public static bool PawnIoInstalled()
-    {
-        try { return LibreHardwareMonitor.PawnIo.PawnIo.IsInstalled; }
-        catch { return false; }
+        var boards = string.Join(", ", _computer.Hardware.Where(h => h.HardwareType == HardwareType.Motherboard)
+            .SelectMany(h => h.SubHardware.Select(s => $"{h.Name} [{s.Name}]").DefaultIfEmpty(h.Name)));
+        Log.Info($"LHM abierto. {_status}. CPU={_cpuTemp?.Hardware.Name}/{_cpuTemp?.Name} GPU={_gpuTemp?.Hardware.Name}/{_gpuTemp?.Name} " +
+                 $"Placa={boards} PawnIO={PawnIoDriver.InstalledVersion?.ToString() ?? "no"} " +
+                 $"Controles=[{string.Join("; ", _controls.Select(c => $"{c.Hardware.Name}/{c.Name}"))}]");
     }
 
     private static ISensor? PickByName(IEnumerable<ISensor> sensors, params string[] names)
