@@ -346,17 +346,24 @@ public partial class MainWindow : Window
         if (!ok) return;
 
         ShowToast("⏳", Loc.T("toast.driver.installing.title"), Loc.T("toast.driver.installing.text"), TimeSpan.FromSeconds(60));
-        var (result, error) = await _app.InstallDriverAsync();
+        var (result, detail) = await _app.InstallDriverAsync();
         switch (result)
         {
             case PawnIoDriver.InstallResult.Installed:
+            case PawnIoDriver.InstallResult.AlreadyUpToDate:
                 ShowToast("✔", Loc.T("toast.driver.ok.title"), Loc.T("toast.driver.ok.text"), TimeSpan.FromSeconds(7));
                 break;
             case PawnIoDriver.InstallResult.InstalledRebootNeeded:
                 ShowToast("🔁", Loc.T("toast.driver.reboot.title"), Loc.T("toast.driver.reboot.text"), TimeSpan.FromSeconds(10));
                 break;
+            case PawnIoDriver.InstallResult.RebootNeeded:
+                ShowToast("🔁", Loc.T("toast.driver.rebootfirst.title"), Loc.T("toast.driver.rebootfirst.text"), TimeSpan.FromSeconds(14));
+                break;
+            case PawnIoDriver.InstallResult.DriverInUse:
+                ShowToast("✋", Loc.F("toast.driver.inuse.title", detail), Loc.F("toast.driver.inuse.text", detail), TimeSpan.FromSeconds(12), error: true);
+                break;
             default:
-                ShowToast("⚠", Loc.T("toast.driver.fail.title"), error ?? "?", TimeSpan.FromSeconds(12), error: true);
+                ShowToast("⚠", Loc.T("toast.driver.fail.title"), detail ?? "?", TimeSpan.FromSeconds(12), error: true);
                 break;
         }
         if (_app.Sensors is HardwareService hw)

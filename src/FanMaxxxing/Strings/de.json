@@ -105,6 +105,10 @@
     "toast.driver.reboot.title": "Treiber installiert",
     "toast.driver.reboot.text": "Starte Windows neu, um die Installation abzuschließen.",
     "toast.driver.fail.title": "Treiber konnte nicht installiert werden",
+    "toast.driver.rebootfirst.title": "Neustart nötig",
+    "toast.driver.rebootfirst.text": "Windows hält noch den alten Treiber fest. Starte den PC neu und öffne FanMaxxxing erneut, um abzuschließen.",
+    "toast.driver.inuse.title": "Schließ zuerst {0}",
+    "toast.driver.inuse.text": "{0} nutzt den Lüftertreiber, solange es offen ist, lässt er sich nicht installieren. Schließ es und versuch es nochmal.",
 
     "confirm.close.title": "FanMaxxxing wirklich schließen?",
     "confirm.close.text": "Das Programm wird komplett beendet.",
@@ -234,6 +238,7 @@
     "set.driver.missing": "Nicht installiert: Ohne ihn lassen sich die Lüfter nicht steuern und die CPU-Temperatur nicht lesen.",
     "set.driver.install": "Treiber installieren",
     "set.driver.update": "Treiber aktualisieren",
+    "set.driver.reinstall": "Treiber neu installieren",
     "set.driver.installing": "Wird installiert…",
     "set.driver.done": "✔ Treiber installiert. Suche Lüfter…",
     "set.driver.reboot": "Treiber installiert. Starte Windows neu, um abzuschließen.",

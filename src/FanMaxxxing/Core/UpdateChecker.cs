@@ -113,7 +113,7 @@ public static class UpdateChecker
     public static async Task<string> DownloadAsync(UpdateInfo info, IProgress<double>? progress, CancellationToken ct)
     {
         if (info.MsiUrl == null || info.MsiName == null) throw new InvalidOperationException("La release no tiene instalador .msi");
-        var dir = Path.Combine(Path.GetTempPath(), "FanMaxxxing-update");
+        var dir = DownloadDir;
         Directory.CreateDirectory(dir);
         var safeName = string.Concat(info.MsiName.Where(c => !Path.GetInvalidFileNameChars().Contains(c)));
         var target = Path.Combine(dir, safeName);
@@ -140,6 +140,45 @@ public static class UpdateChecker
         File.Move(partial, target, overwrite: true);
         Log.Info($"Actualización descargada: {target}");
         return target;
+    }
+
+    private static string DownloadDir => Path.Combine(Path.GetTempPath(), "FanMaxxxing-update");
+
+    /// <summary>
+    /// Borra los instaladores descargados que ya no sirven (versiones ya instaladas, descargas a medias):
+    /// cada actualización deja ~60 MB en %TEMP% y Windows no siempre los limpia. Se conserva solo un .msi
+    /// de una versión más nueva que la actual (descargado pero aún sin instalar).
+    /// </summary>
+    public static void CleanupDownloads()
+    {
+        try
+        {
+            var dir = DownloadDir;
+            if (!Directory.Exists(dir)) return;
+            int removed = 0;
+            long bytes = 0;
+            foreach (var file in Directory.EnumerateFiles(dir))
+            {
+                var name = Path.GetFileName(file);
+                var m = System.Text.RegularExpressions.Regex.Match(name, @"(\d+)\.(\d+)\.(\d+)");
+                bool pending = name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase) && m.Success &&
+                               new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)) > CurrentVersion;
+                if (pending) continue;
+                try
+                {
+                    bytes += new FileInfo(file).Length;
+                    File.Delete(file);
+                    removed++;
+                }
+                catch (Exception ex) { Log.Warn($"No se pudo borrar {name}: {ex.Message}"); }
+            }
+            if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+            if (removed > 0) Log.Info($"Actualizaciones: {removed} instalador(es) antiguo(s) borrado(s) ({bytes / 1048576.0:0} MB)");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("No se pudieron limpiar las descargas antiguas: " + ex.Message);
+        }
     }
 
     public static void LaunchInstaller(string msiPath)

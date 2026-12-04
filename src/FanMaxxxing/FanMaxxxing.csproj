@@ -10,7 +10,7 @@
     <RootNamespace>FanMaxxxing</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\fan.ico</ApplicationIcon>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <Product>FanMaxxxing</Product>
     <Description>Post-gaming PC cooler: fans to max, then shut down with no residual heat.</Description>
     <Copyright>FanMaxxxing</Copyright>

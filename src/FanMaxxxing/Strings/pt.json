@@ -105,6 +105,10 @@
     "toast.driver.reboot.title": "Driver instalado",
     "toast.driver.reboot.text": "Reinicie o Windows para terminar a instalação.",
     "toast.driver.fail.title": "Não foi possível instalar o driver",
+    "toast.driver.rebootfirst.title": "Precisa reiniciar",
+    "toast.driver.rebootfirst.text": "O Windows ainda está segurando o driver anterior. Reinicie o PC e abra o FanMaxxxing de novo para terminar.",
+    "toast.driver.inuse.title": "Feche o {0} primeiro",
+    "toast.driver.inuse.text": "O {0} está usando o driver das ventoinhas e não dá para instalar com ele aberto. Feche-o e tente de novo.",
 
     "confirm.close.title": "Tem certeza que quer fechar o FanMaxxxing?",
     "confirm.close.text": "O programa será fechado por completo.",
@@ -234,6 +238,7 @@
     "set.driver.missing": "Não instalado: sem ele não dá para controlar as ventoinhas nem ler a temperatura da CPU.",
     "set.driver.install": "Instalar driver",
     "set.driver.update": "Atualizar driver",
+    "set.driver.reinstall": "Reinstalar driver",
     "set.driver.installing": "Instalando…",
     "set.driver.done": "✔ Driver instalado. Procurando ventoinhas…",
     "set.driver.reboot": "Driver instalado. Reinicie o Windows para terminar.",

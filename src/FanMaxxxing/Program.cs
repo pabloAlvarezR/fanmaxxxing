@@ -35,11 +35,10 @@ public static class Program
         if (Has("--install-driver"))
         {
             // Lo ejecuta el instalador (como SYSTEM): instalar o actualizar el driver PawnIO incluido.
-            if (!PawnIoDriver.NeedsInstall) return 0;
-            return PawnIoDriver.Install(out _) switch
+            return PawnIoDriver.Install(force: false, out _) switch
             {
-                PawnIoDriver.InstallResult.Installed => 0,
-                PawnIoDriver.InstallResult.InstalledRebootNeeded => 3010,
+                PawnIoDriver.InstallResult.Installed or PawnIoDriver.InstallResult.AlreadyUpToDate => 0,
+                PawnIoDriver.InstallResult.InstalledRebootNeeded or PawnIoDriver.InstallResult.RebootNeeded => 3010,
                 _ => 1,
             };
         }

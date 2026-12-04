@@ -105,6 +105,10 @@
     "toast.driver.reboot.title": "Driver installed",
     "toast.driver.reboot.text": "Restart Windows to finish installing it.",
     "toast.driver.fail.title": "Couldn't install the driver",
+    "toast.driver.rebootfirst.title": "Restart needed",
+    "toast.driver.rebootfirst.text": "Windows is still holding the previous driver. Restart the PC and open FanMaxxxing again to finish.",
+    "toast.driver.inuse.title": "Close {0} first",
+    "toast.driver.inuse.text": "{0} is using the fan driver, so it can't be installed while it's open. Close it and try again.",
 
     "confirm.close.title": "Are you sure you want to close FanMaxxxing?",
     "confirm.close.text": "The program will close completely.",
@@ -234,6 +238,7 @@
     "set.driver.missing": "Not installed: without it the fans can't be controlled and the CPU temperature can't be read.",
     "set.driver.install": "Install driver",
     "set.driver.update": "Update driver",
+    "set.driver.reinstall": "Reinstall driver",
     "set.driver.installing": "Installing…",
     "set.driver.done": "✔ Driver installed. Looking for fans…",
     "set.driver.reboot": "Driver installed. Restart Windows to finish.",

@@ -46,13 +46,14 @@ public sealed class HardwareBackend : IFanBackend
             return new(false, Loc.F("be.hw.conflict.title", other), Loc.F("be.hw.conflict.text", other));
         if (!Elevation.IsAdmin)
             return new(false, Loc.T("be.hw.admin.title"), Loc.T("be.hw.admin.text"));
-        if (PawnIoDriver.NeedsInstall)
-            return new(false, Loc.T("be.hw.nodriver.title"), Loc.T("be.hw.nodriver.text"));
         if (!_hw.WaitOpenedAsync().IsCompleted)
             return new(true, Loc.T("be.hw.detecting.title"), Loc.T("be.hw.detecting.text"));
+        // El driver solo importa si no aparece ningún ventilador: uno antiguo que funciona no debe bloquear
         int n = _hw.ControlList.Count;
         if (n == 0)
-            return new(false, Loc.T("be.hw.nofans.title"), Loc.T("be.hw.nofans.text"));
+            return PawnIoDriver.NeedsInstall
+                ? new(false, Loc.T("be.hw.nodriver.title"), Loc.T("be.hw.nodriver.text"))
+                : new(false, Loc.T("be.hw.nofans.title"), Loc.T("be.hw.nofans.text"));
         int active = _hw.ControlList.Count(c => !_settings.ExcludedControlIds.Contains(c.Id));
         if (active == 0)
             return new(false, Loc.T("be.hw.allexcluded.title"), Loc.T("be.hw.allexcluded.text"));

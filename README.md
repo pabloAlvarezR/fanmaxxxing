@@ -107,7 +107,7 @@ Requires the **.NET 8 SDK**. WiX 5 (MS-RL license) is pulled from NuGet automati
 powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 ```
 
-This publishes a self-contained single-file exe to `publish\` and builds `dist\FanMaxxxing-<version>-Setup-en.msi` and `-es.msi`.
+This publishes a self-contained single-file exe to `publish\` and builds `dist\FanMaxxxing-<version>-Setup-en.msi` and `-es.msi`. Installers of older versions in `dist\` are moved to the Recycle Bin (add `-KeepOld` to keep them).
 
 ### Add or improve a language
 

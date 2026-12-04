@@ -105,6 +105,10 @@
     "toast.driver.reboot.title": "驱动已安装",
     "toast.driver.reboot.text": "重启 Windows 以完成安装。",
     "toast.driver.fail.title": "驱动安装失败",
+    "toast.driver.rebootfirst.title": "需要重启",
+    "toast.driver.rebootfirst.text": "Windows 仍占用着旧版驱动。请重启电脑，再打开 FanMaxxxing 完成安装。",
+    "toast.driver.inuse.title": "请先关闭 {0}",
+    "toast.driver.inuse.text": "{0} 正在使用风扇驱动，它开着时无法安装。请关闭它后重试。",
 
     "confirm.close.title": "确定要关闭 FanMaxxxing 吗？",
     "confirm.close.text": "程序将完全退出。",
@@ -234,6 +238,7 @@
     "set.driver.missing": "未安装：没有它就无法控制风扇，也读不到 CPU 温度。",
     "set.driver.install": "安装驱动",
     "set.driver.update": "更新驱动",
+    "set.driver.reinstall": "重新安装驱动",
     "set.driver.installing": "安装中…",
     "set.driver.done": "✔ 驱动已安装。正在查找风扇…",
     "set.driver.reboot": "驱动已安装。重启 Windows 以完成。",

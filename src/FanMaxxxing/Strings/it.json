@@ -105,6 +105,10 @@
     "toast.driver.reboot.title": "Driver installato",
     "toast.driver.reboot.text": "Riavvia Windows per completare l'installazione.",
     "toast.driver.fail.title": "Impossibile installare il driver",
+    "toast.driver.rebootfirst.title": "Serve un riavvio",
+    "toast.driver.rebootfirst.text": "Windows conserva ancora il driver precedente. Riavvia il PC e riapri FanMaxxxing per finire.",
+    "toast.driver.inuse.title": "Chiudi prima {0}",
+    "toast.driver.inuse.text": "{0} sta usando il driver delle ventole e non si può installare finché è aperto. Chiudilo e riprova.",
 
     "confirm.close.title": "Vuoi davvero chiudere FanMaxxxing?",
     "confirm.close.text": "Il programma si chiuderà del tutto.",
@@ -234,6 +238,7 @@
     "set.driver.missing": "Non installato: senza di lui non si possono controllare le ventole né leggere la temperatura della CPU.",
     "set.driver.install": "Installa driver",
     "set.driver.update": "Aggiorna driver",
+    "set.driver.reinstall": "Reinstalla driver",
     "set.driver.installing": "Installazione…",
     "set.driver.done": "✔ Driver installato. Cerco le ventole…",
     "set.driver.reboot": "Driver installato. Riavvia Windows per finire.",

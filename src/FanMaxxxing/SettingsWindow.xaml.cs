@@ -315,8 +315,10 @@ public partial class SettingsWindow : Window
         {
             DriverStatus.Text = Loc.F("set.driver.ok", installed?.ToString(3) ?? bundled);
             DriverDot.Fill = (Brush)FindResource("Lime");
+            DriverButtonText.Text = Loc.T("set.driver.reinstall");
         }
-        DriverButton.Visibility = PawnIoDriver.NeedsInstall ? Visibility.Visible : Visibility.Collapsed;
+        // Siempre a mano: con el driver al día sirve para reinstalarlo si se ha quedado a medias
+        DriverButton.Visibility = Visibility.Visible;
         DriverButton.IsEnabled = Elevation.IsAdmin;
         DriverButton.ToolTip = Elevation.IsAdmin ? null : Loc.T("set.needadmin");
     }
@@ -324,22 +326,32 @@ public partial class SettingsWindow : Window
     private async void Driver_Click(object sender, RoutedEventArgs e)
     {
         DriverButton.IsEnabled = SaveButton.IsEnabled = CancelButton.IsEnabled = TestButton.IsEnabled = false;
+        bool reinstall = !PawnIoDriver.NeedsInstall;
         DriverButtonText.Text = Loc.T("set.driver.installing");
         try
         {
-            var (result, error) = await _app.InstallDriverAsync();
+            var (result, detail) = await _app.InstallDriverAsync(force: reinstall);
             RefreshDriverUi();
             switch (result)
             {
                 case PawnIoDriver.InstallResult.Installed:
+                case PawnIoDriver.InstallResult.AlreadyUpToDate:
                     DriverStatus.Text = Loc.T("set.driver.done");
                     break;
                 case PawnIoDriver.InstallResult.InstalledRebootNeeded:
                     DriverStatus.Text = Loc.T("set.driver.reboot");
                     DriverDot.Fill = (Brush)FindResource("Yellow");
                     break;
+                case PawnIoDriver.InstallResult.RebootNeeded:
+                    DriverStatus.Text = Loc.T("toast.driver.rebootfirst.text");
+                    DriverDot.Fill = (Brush)FindResource("Yellow");
+                    break;
+                case PawnIoDriver.InstallResult.DriverInUse:
+                    DriverStatus.Text = Loc.F("toast.driver.inuse.text", detail);
+                    DriverDot.Fill = (Brush)FindResource("Danger");
+                    break;
                 default:
-                    DriverStatus.Text = Loc.T("set.driver.fail") + " " + error;
+                    DriverStatus.Text = Loc.T("set.driver.fail") + " " + detail;
                     DriverDot.Fill = (Brush)FindResource("Danger");
                     break;
             }

@@ -72,7 +72,7 @@ FanMaxxxing funciona solo: no hace falta ningún otro programa de ventiladores.
 
 FanMaxxxing tiene **licencia MIT**: haz fork y cambia lo que quieras. Los pull requests son bienvenidos.
 
-- **Compilar** (necesita el SDK de .NET 8): `powershell -ExecutionPolicy Bypass -File .\build-installer.ps1` genera el exe en `publish\` y los MSI en `dist\`.
+- **Compilar** (necesita el SDK de .NET 8): `powershell -ExecutionPolicy Bypass -File .\build-installer.ps1` genera el exe en `publish\` y los MSI en `dist\`. Los instaladores de versiones anteriores que haya en `dist\` van a la Papelera (con `-KeepOld` se conservan).
 - **Añadir un idioma**:
   1. Copia `src/FanMaxxxing/Strings/en.json` a `<código>.json`.
   2. Traduce `strings` y escribe tus propios `memes`, `tags` y `ranks`.

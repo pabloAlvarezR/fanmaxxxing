@@ -120,6 +120,7 @@ public partial class App : Application
         ReconfigureSensors();
         SessionEnding += OnSessionEnding;
         if (Elevation.IsAdmin) Task.Run(RemoveLegacyStartupTask);
+        Task.Run(UpdateChecker.CleanupDownloads);
 
         // 6) Ventana
         _main = new MainWindow(this);
@@ -223,19 +224,23 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Instala (o actualiza) el driver PawnIO que va dentro de FanMaxxxing y vuelve a abrir los sensores
-    /// para que LibreHardwareMonitor lo use. Devuelve el resultado y, si falla, el motivo.
+    /// Instala, actualiza o (con <paramref name="force"/>) reinstala el driver PawnIO que va dentro de FanMaxxxing.
+    /// Antes cierra nuestros sensores, porque mientras LibreHardwareMonitor tenga abierto el driver Windows no deja
+    /// sustituirlo; después los vuelve a abrir pase lo que pase. Devuelve el resultado y el detalle (motivo o programa).
     /// </summary>
-    public async Task<(PawnIoDriver.InstallResult Result, string? Error)> InstallDriverAsync()
+    public async Task<(PawnIoDriver.InstallResult Result, string? Detail)> InstallDriverAsync(bool force = false)
     {
-        var (result, error) = await Task.Run(() =>
+        var hw = Hardware;
+        var (result, detail) = await Task.Run(() =>
         {
-            var r = PawnIoDriver.Install(out var err);
-            return (r, err);
+            try { hw?.Dispose(); }
+            catch (Exception ex) { Log.Warn("Cerrando sensores antes de instalar el driver: " + ex.Message); }
+            var r = PawnIoDriver.Install(force, out var d);
+            return (r, d);
         });
-        if (result is PawnIoDriver.InstallResult.Installed or PawnIoDriver.InstallResult.InstalledRebootNeeded)
-            ReconfigureSensors(reopen: true);
-        return (result, error);
+        Log.Info($"PawnIO: resultado {result}{(detail != null ? " · " + detail : "")}");
+        ReconfigureSensors(reopen: true);
+        return (result, detail);
     }
 
     public IFanBackend CreateBackend()

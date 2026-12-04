@@ -1,5 +1,7 @@
 ﻿# Builds FanMaxxxing and generates the MSI installers (English and Spanish) in .\dist
-# Usage:  powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
+# Usage:  powershell -ExecutionPolicy Bypass -File .\build-installer.ps1 [-KeepOld]
+#         -KeepOld keeps the installers of previous versions in .\dist (by default they go to the Recycle Bin)
+param([switch]$KeepOld)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $publish = Join-Path $root 'publish'
@@ -26,4 +28,16 @@ foreach ($c in $cultures.Keys) {
     $target = Join-Path $dist "FanMaxxxing-$version-Setup-$($cultures[$c]).msi"
     Copy-Item $msi.FullName $target -Force
     Write-Host ("Done: {0} ({1:N1} MB)" -f $target, ((Get-Item $target).Length / 1MB)) -ForegroundColor Green
+}
+
+# Only the version just built stays in dist: older ones live in their GitHub Releases.
+# They go to the Recycle Bin (not deleted outright), so a mistake can be undone.
+# Pass -KeepOld to keep them.
+if (-not $KeepOld) {
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    $old = Get-ChildItem $dist -Filter 'FanMaxxxing-*.msi' | Where-Object { $_.Name -notlike "FanMaxxxing-$version-*" }
+    foreach ($f in $old) {
+        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($f.FullName, 'OnlyErrorDialogs', 'SendToRecycleBin')
+        Write-Host ("Old installer moved to the Recycle Bin: {0}" -f $f.Name) -ForegroundColor DarkGray
+    }
 }

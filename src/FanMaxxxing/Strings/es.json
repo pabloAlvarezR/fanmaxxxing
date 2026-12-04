@@ -105,6 +105,10 @@
     "toast.driver.reboot.title": "Driver instalado",
     "toast.driver.reboot.text": "Reinicia Windows para terminar de instalarlo.",
     "toast.driver.fail.title": "No se pudo instalar el driver",
+    "toast.driver.rebootfirst.title": "Hace falta reiniciar",
+    "toast.driver.rebootfirst.text": "Windows todavía conserva el driver anterior. Reinicia el PC y vuelve a abrir FanMaxxxing para terminar.",
+    "toast.driver.inuse.title": "Cierra {0} primero",
+    "toast.driver.inuse.text": "{0} está usando el driver de ventiladores y no se puede instalar mientras esté abierto. Ciérralo y vuelve a intentarlo.",
 
     "confirm.close.title": "¿Seguro que quieres cerrar FanMaxxxing?",
     "confirm.close.text": "Se cerrará el programa por completo.",
@@ -234,6 +238,7 @@
     "set.driver.missing": "No está instalado: sin él no se pueden controlar los ventiladores ni leer la temperatura de la CPU.",
     "set.driver.install": "Instalar driver",
     "set.driver.update": "Actualizar driver",
+    "set.driver.reinstall": "Reinstalar driver",
     "set.driver.installing": "Instalando…",
     "set.driver.done": "✔ Driver instalado. Buscando ventiladores…",
     "set.driver.reboot": "Driver instalado. Reinicia Windows para terminar.",
