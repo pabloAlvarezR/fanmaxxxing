@@ -180,6 +180,8 @@
     "be.sim.name": "Simulação",
     "be.sim.title": "Modo simulação",
     "be.sim.text": "Nenhuma ventoinha real é tocada.",
+    "be.sim.cpu": "CPU simulada 9000X",
+    "be.sim.gpu": "GPU simulada RTX 9090",
 
     "rank.max": "Rank máximo. Aura infinita.",
     "rank.next.one": "{0} resfriamento para «{1}»",

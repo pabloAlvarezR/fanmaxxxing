@@ -180,6 +180,8 @@
     "be.sim.name": "Simulation",
     "be.sim.title": "Simulation mode",
     "be.sim.text": "No real fan is touched.",
+    "be.sim.cpu": "Simulated CPU 9000X",
+    "be.sim.gpu": "Simulated GPU RTX 9090",
 
     "rank.max": "Max rank. Infinite aura.",
     "rank.next.one": "{0} cooldown to «{1}»",

@@ -87,4 +87,4 @@ Más detalles (línea de comandos, estructura, problemas conocidos) en el [READM
 
 ## Licencia
 
-[MIT](LICENSE). LibreHardwareMonitor tiene licencia MPL-2.0. El instalador de PawnIO incluido es GPL-2.0 y se redistribuye sin modificar (código fuente: [namazso/PawnIO](https://github.com/namazso/PawnIO)).
+[MIT](LICENSE). LibreHardwareMonitor tiene licencia MPL-2.0. El instalador de PawnIO incluido es GPL-2.0 y se redistribuye sin modificar (código fuente: [namazso/PawnIO](https://github.com/namazso/PawnIO)). Lista completa de componentes de terceros y sus licencias: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

@@ -180,6 +180,8 @@
     "be.sim.name": "Simulation",
     "be.sim.title": "Simulationsmodus",
     "be.sim.text": "Kein echter Lüfter wird angefasst.",
+    "be.sim.cpu": "Simulierte CPU 9000X",
+    "be.sim.gpu": "Simulierte GPU RTX 9090",
 
     "rank.max": "Höchster Rang. Unendliche Aura.",
     "rank.next.one": "{0} Kühlung bis „{1}“",

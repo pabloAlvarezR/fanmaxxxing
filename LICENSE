@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Third-party components:
-- LibreHardwareMonitorLib — Mozilla Public License 2.0
-  https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
-- FanControl (by Rémi Mercier) is NOT included. FanMaxxxing only calls its public
-  command line (`FanControl.exe -c <config>`). FanControl is closed-source software
-  with its own license: https://github.com/Rem0o/FanControl.Releases

@@ -1,0 +1,55 @@
+name: Bug report
+description: Something doesn't work (fans not detected, no CPU temperature, install problems…)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Puedes escribir en español.
+        Most "no controllable fans" problems depend on the exact motherboard or laptop, so please fill in the hardware fields.
+  - type: input
+    id: version
+    attributes:
+      label: FanMaxxxing version
+      description: Shown at the bottom of ⚙ Settings.
+      placeholder: "1.4.1"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: PC
+      description: Desktop with motherboard model, or laptop / branded PC model.
+      placeholder: "Desktop, MSI B550 Tomahawk / Lenovo Legion 5 15ACH6"
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card
+      placeholder: "NVIDIA RTX 3070"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: fans
+    attributes:
+      label: Fans listed in ⚙ Settings › Fans
+      description: Copy what that section shows (or a screenshot), including the PawnIO driver status.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Attach or paste `%LOCALAPPDATA%\FanMaxxxing\log.txt` (read it before posting: file paths may include your Windows user name).
+      render: text

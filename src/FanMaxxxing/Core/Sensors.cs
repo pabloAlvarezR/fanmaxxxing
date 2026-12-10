@@ -396,7 +396,7 @@ public sealed class SimulatedSensors : ISensorSource
             _cpu += (tCpu - _cpu) * (dt / tau) + (_rng.NextDouble() - 0.5) * 0.6;
             _gpu += (tGpu - _gpu) * (dt / (tau * 1.15)) + (_rng.NextDouble() - 0.5) * 0.4;
             _rpm += (tRpm - _rpm) * (dt / 2.5) + (_rng.NextDouble() - 0.5) * 30;
-            snap = new SensorSnapshot(Math.Round(_cpu, 1), Math.Round(_gpu, 1), Math.Round(_rpm), "CPU Simulada 9000X", "GPU Simulada RTX 9090");
+            snap = new SensorSnapshot(Math.Round(_cpu, 1), Math.Round(_gpu, 1), Math.Round(_rpm), Loc.T("be.sim.cpu"), Loc.T("be.sim.gpu"));
             _latest = snap;
         }
         Updated?.Invoke(snap);

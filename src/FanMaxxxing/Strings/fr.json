@@ -180,6 +180,8 @@
     "be.sim.name": "Simulation",
     "be.sim.title": "Mode simulation",
     "be.sim.text": "Aucun vrai ventilateur n'est touché.",
+    "be.sim.cpu": "CPU simulé 9000X",
+    "be.sim.gpu": "GPU simulé RTX 9090",
 
     "rank.max": "Rang maximum. Aura infinie.",
     "rank.next.one": "{0} refroidissement pour « {1} »",

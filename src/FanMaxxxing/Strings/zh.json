@@ -180,6 +180,8 @@
     "be.sim.name": "模拟",
     "be.sim.title": "模拟模式",
     "be.sim.text": "不会操作任何真实风扇。",
+    "be.sim.cpu": "模拟 CPU 9000X",
+    "be.sim.gpu": "模拟 GPU RTX 9090",
 
     "rank.max": "最高段位。光环无限。",
     "rank.next.one": "距离「{1}」还差 {0} 次散热",

@@ -27,7 +27,7 @@ The app **checks for updates at startup**. When a new release is published, a no
 Silent install without desktop shortcuts:
 
 ```powershell
-msiexec /i FanMaxxxing-1.4.0-Setup-en.msi /qb DESKTOPSHORTCUTS=0
+msiexec /i FanMaxxxing-1.4.1-Setup-en.msi /qb DESKTOPSHORTCUTS=0
 ```
 
 ## Usage
@@ -150,4 +150,4 @@ Debug builds have extra testing options: `--debug-seconds N`, `--debug-loop` (me
 
 ## License
 
-[MIT](LICENSE). LibreHardwareMonitor is MPL-2.0. The bundled PawnIO installer is GPL-2.0 and redistributed unmodified (source: [namazso/PawnIO](https://github.com/namazso/PawnIO)).
+[MIT](LICENSE). LibreHardwareMonitor is MPL-2.0. The bundled PawnIO installer is GPL-2.0 and redistributed unmodified (source: [namazso/PawnIO](https://github.com/namazso/PawnIO)). Full list of third-party components and their licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
