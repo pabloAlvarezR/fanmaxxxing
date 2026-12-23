@@ -50,6 +50,10 @@ public sealed class Stats
 
 public sealed class AppSettings
 {
+    /// <summary>Versión del formato de ajustes. 0 = guardado por la 1.4.1 o anterior (no existía el campo).</summary>
+    public const int CurrentVersion = 1;
+    public int SettingsVersion { get; set; }
+
     // --- Enfriamiento ---
     public int DurationMinutes { get; set; } = 3;
     public AfterAction AfterAction { get; set; } = AfterAction.Nothing;
@@ -60,7 +64,10 @@ public sealed class AppSettings
     public bool TurnOffDisplay { get; set; }
 
     // --- Apagado ---
-    public int PowerCountdownSeconds { get; set; } = 30;
+    public const int MinPowerCountdown = 3;
+    public const int MaxPowerCountdown = 120;
+    /// <summary>Segundos entre que termina de enfriar y se apaga/hiberna/suspende (cancelable).</summary>
+    public int PowerCountdownSeconds { get; set; } = 5;
     public bool ForceCloseApps { get; set; }
 
     // --- Motor ---
@@ -94,6 +101,16 @@ public sealed class AppSettings
         return JsonSerializer.Deserialize<AppSettings>(json, SettingsStore.JsonOptions) ?? new AppSettings();
     }
 
+    /// <summary>
+    /// Adapta los ajustes guardados por versiones anteriores. Los 30 s de espera antes de apagar eran el valor de
+    /// serie y quedaban escritos en el fichero: pasan a los 5 s nuevos. Cualquier otro valor lo eligió el usuario.
+    /// </summary>
+    public void Migrate()
+    {
+        if (SettingsVersion < 1 && PowerCountdownSeconds == 30) PowerCountdownSeconds = 5;
+        SettingsVersion = CurrentVersion;
+    }
+
     /// <summary>Corrige valores fuera de rango (por si alguien edita el JSON a mano).</summary>
     public void Sanitize()
     {
@@ -101,7 +118,7 @@ public sealed class AppSettings
         SmartStopCpuTemp = Math.Clamp(SmartStopCpuTemp, 25, 90);
         SmartStopGpuTemp = Math.Clamp(SmartStopGpuTemp, 25, 90);
         SmartStopMinSeconds = Math.Clamp(SmartStopMinSeconds, 30, 1800);
-        PowerCountdownSeconds = Math.Clamp(PowerCountdownSeconds, 5, 300);
+        PowerCountdownSeconds = Math.Clamp(PowerCountdownSeconds, MinPowerCountdown, MaxPowerCountdown);
         ExcludedControlIds ??= new();
         Stats ??= new();
         Hotkey = HotkeyCombo.ParseOrDefault(Hotkey).ToString();
@@ -132,6 +149,7 @@ public static class SettingsStore
                 {
                     var json = File.ReadAllText(AppPaths.SettingsFile);
                     var s = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+                    s.Migrate();
                     s.Sanitize();
                     return s;
                 }
@@ -145,7 +163,7 @@ public static class SettingsStore
                 }
                 catch { /* ignorar */ }
             }
-            var fresh = new AppSettings();
+            var fresh = new AppSettings { SettingsVersion = AppSettings.CurrentVersion };
             fresh.Sanitize();
             return fresh;
         }

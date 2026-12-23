@@ -269,7 +269,7 @@
     "set.smart.hint": "没有传感器时会等到完整时长结束。",
     "set.displayoff": "散热时关闭屏幕（移动鼠标即可唤醒）",
     "set.power": "🌙 自动关机",
-    "set.power.countdown": "反悔倒计时：",
+    "set.power.countdown": "散热结束到关机的等待时间：",
     "set.power.force": "关机时强制关闭程序",
     "set.power.force.hint": "如果有程序存在未保存的更改，Windows 可能会一直等待而不关机。强制关闭则一定会关机（未保存的更改会丢失）。",
     "set.extras": "✨ 其他",

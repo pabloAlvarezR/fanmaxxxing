@@ -298,7 +298,7 @@
                 <TextBlock Text="☾" FontFamily="Segoe UI Symbol" FontSize="86" Foreground="{StaticResource Yellow}" HorizontalAlignment="Center" />
                 <ui:OutlinedText x:Name="PowerTitle" FontSize="48" Text="" HorizontalAlignment="Stretch" />
                 <TextBlock x:Name="PowerSub" Text="" FontSize="18" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" Margin="0,8,0,0" />
-                <TextBlock x:Name="PowerCount" Text="30" FontFamily="{StaticResource NumFont}" FontSize="132" FontWeight="Bold" Foreground="{StaticResource Text}"
+                <TextBlock x:Name="PowerCount" Text="5" FontFamily="{StaticResource NumFont}" FontSize="132" FontWeight="Bold" Foreground="{StaticResource Text}"
                            HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                     <TextBlock.RenderTransform>
                         <ScaleTransform x:Name="PowerCountScale" />

@@ -269,7 +269,7 @@
     "set.smart.hint": "Senza sensori si aspetta semplicemente il tempo completo.",
     "set.displayoff": "Spegni lo schermo durante il raffreddamento (si riaccende muovendo il mouse)",
     "set.power": "🌙 Spegnimento automatico",
-    "set.power.countdown": "Conto alla rovescia per ripensarci:",
+    "set.power.countdown": "Attesa tra la fine del raffreddamento e lo spegnimento:",
     "set.power.force": "Forza la chiusura dei programmi allo spegnimento",
     "set.power.force.hint": "Se un programma ha modifiche non salvate, Windows può restare in attesa e non spegnersi. Forzandolo si spegne comunque (e quelle modifiche si perdono).",
     "set.extras": "✨ Extra",

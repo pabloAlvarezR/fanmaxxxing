@@ -65,6 +65,8 @@ public partial class SettingsWindow : Window
         GpuTargetSlider.Value = s.SmartStopGpuTemp;
         MinSecondsSlider.Value = s.SmartStopMinSeconds;
         DisplayOffCheck.IsChecked = s.TurnOffDisplay;
+        CountdownSlider.Minimum = AppSettings.MinPowerCountdown;
+        CountdownSlider.Maximum = AppSettings.MaxPowerCountdown;
         CountdownSlider.Value = s.PowerCountdownSeconds;
         ForceCloseCheck.IsChecked = s.ForceCloseApps;
         SoundCheck.IsChecked = s.SoundEnabled;

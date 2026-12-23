@@ -269,7 +269,7 @@
     "set.smart.hint": "Si no hay sensores disponibles, simplemente se espera el tiempo completo.",
     "set.displayoff": "Apagar la pantalla mientras enfría (se enciende al mover el ratón)",
     "set.power": "🌙 Apagado automático",
-    "set.power.countdown": "Cuenta atrás para arrepentirse:",
+    "set.power.countdown": "Espera entre terminar de enfriar y apagar:",
     "set.power.force": "Forzar el cierre de programas al apagar",
     "set.power.force.hint": "Si un programa tiene cambios sin guardar, Windows puede quedarse esperando y no apagar. Forzándolo se apaga sí o sí (y esos cambios se pierden).",
     "set.extras": "✨ Extras",

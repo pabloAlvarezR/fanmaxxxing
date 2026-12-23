@@ -269,7 +269,7 @@
     "set.smart.hint": "Sem sensores, espera simplesmente o tempo completo.",
     "set.displayoff": "Desligar a tela durante o resfriamento (liga ao mexer o mouse)",
     "set.power": "🌙 Desligamento automático",
-    "set.power.countdown": "Contagem regressiva para se arrepender:",
+    "set.power.countdown": "Espera entre terminar de resfriar e desligar:",
     "set.power.force": "Forçar o fechamento dos programas ao desligar",
     "set.power.force.hint": "Se um programa tiver alterações não salvas, o Windows pode ficar esperando e não desligar. Forçando, desliga de qualquer jeito (e essas alterações se perdem).",
     "set.extras": "✨ Extras",

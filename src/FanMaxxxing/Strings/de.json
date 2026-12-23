@@ -269,7 +269,7 @@
     "set.smart.hint": "Ohne Sensoren wird einfach die volle Zeit gewartet.",
     "set.displayoff": "Bildschirm während der Kühlung ausschalten (geht bei Mausbewegung wieder an)",
     "set.power": "🌙 Automatisches Herunterfahren",
-    "set.power.countdown": "Countdown zum Umentscheiden:",
+    "set.power.countdown": "Wartezeit zwischen Kühlende und Herunterfahren:",
     "set.power.force": "Programme beim Herunterfahren zwangsweise schließen",
     "set.power.force.hint": "Hat ein Programm ungespeicherte Änderungen, wartet Windows eventuell ewig. Erzwungen fährt der PC auf jeden Fall herunter (und die Änderungen gehen verloren).",
     "set.extras": "✨ Extras",

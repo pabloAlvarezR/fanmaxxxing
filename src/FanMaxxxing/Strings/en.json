@@ -269,7 +269,7 @@
     "set.smart.hint": "Without sensors, it simply waits the full time.",
     "set.displayoff": "Turn off the display while cooling (wakes when you move the mouse)",
     "set.power": "🌙 Automatic shutdown",
-    "set.power.countdown": "Countdown to change your mind:",
+    "set.power.countdown": "Wait between cooling down and shutting down:",
     "set.power.force": "Force apps to close when shutting down",
     "set.power.force.hint": "If an app has unsaved changes, Windows may wait and never shut down. Forcing it always shuts down (and those changes are lost).",
     "set.extras": "✨ Extras",

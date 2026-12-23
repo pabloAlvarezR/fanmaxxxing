@@ -30,7 +30,7 @@ La app **busca actualizaciones al arrancar**. Si hay una Release nueva, aparece 
 2. La primera vez, elige **idioma**, si quieres **sonido** y si quieres el **atajo de teclado**.
 3. Elige la **duración** (1, 2, 3 o 5 min, o **Personalizado** de 6 a 30 min) y qué hacer **al terminar**: nada, apagar, hibernar o suspender.
 4. Pulsa **MAXXEAR**. Ventiladores al 100 %, Windows no se suspende a mitad y al acabar todo vuelve a automático.
-5. Si elegiste apagar, hay una cuenta atrás cancelable (30 s por defecto).
+5. Si elegiste apagar, hay una cuenta atrás cancelable: 5 s por defecto, ajustable de 3 a 120 s en ⚙ Ajustes › Apagado automático.
 
 > **Primera vez en tu PC gaming:** abre ⚙ Ajustes y pulsa **«🧪 Probar 10 segundos»**. Si oyes el despegue, todo está bien.
 

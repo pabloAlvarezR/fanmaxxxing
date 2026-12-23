@@ -27,7 +27,7 @@ The app **checks for updates at startup**. When a new release is published, a no
 Silent install without desktop shortcuts:
 
 ```powershell
-msiexec /i FanMaxxxing-1.4.1-Setup-en.msi /qb DESKTOPSHORTCUTS=0
+msiexec /i FanMaxxxing-1.5.0-Setup-en.msi /qb DESKTOPSHORTCUTS=0
 ```
 
 ## Usage
@@ -36,7 +36,7 @@ msiexec /i FanMaxxxing-1.4.1-Setup-en.msi /qb DESKTOPSHORTCUTS=0
 2. The first time, choose your **language**, whether you want **sound** and whether you want the **keyboard shortcut**.
 3. Pick a **duration** (1, 2, 3 or 5 min, or **Custom** from 6 to 30 min) and what to do **when done**: nothing, shut down, hibernate or sleep.
 4. Hit **MAXX IT**. Fans go to 100 %, Windows won't sleep in the middle, and everything returns to auto at the end.
-5. If you chose to shut down, there's a cancellable countdown (30 s by default).
+5. If you chose to shut down, there's a cancellable countdown: 5 s by default, adjustable from 3 to 120 s in ⚙ Settings › Automatic shutdown.
 
 > **First time on your gaming PC:** open ⚙ Settings and click **"🧪 Test for 10 seconds"**. If you hear the take-off, you're set.
 

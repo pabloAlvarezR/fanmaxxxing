@@ -269,7 +269,7 @@
     "set.smart.hint": "Sans capteurs, on attend simplement la durée complète.",
     "set.displayoff": "Éteindre l'écran pendant le refroidissement (il se rallume en bougeant la souris)",
     "set.power": "🌙 Extinction automatique",
-    "set.power.countdown": "Compte à rebours pour changer d'avis :",
+    "set.power.countdown": "Attente entre la fin du refroidissement et l'extinction :",
     "set.power.force": "Forcer la fermeture des applis à l'extinction",
     "set.power.force.hint": "Si une appli a des modifications non enregistrées, Windows peut attendre et ne jamais s'éteindre. En forçant, il s'éteint quoi qu'il arrive (et ces modifications sont perdues).",
     "set.extras": "✨ Extras",

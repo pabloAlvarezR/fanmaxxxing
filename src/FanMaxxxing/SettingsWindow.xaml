@@ -217,7 +217,7 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource H}" Text="{loc:T set.power}" />
                         <TextBlock Style="{StaticResource Label}"><Run Text="{loc:T set.power.countdown}" /> <Run x:Name="CountdownValue" Foreground="{StaticResource Text}" FontWeight="SemiBold" /></TextBlock>
-                        <Slider x:Name="CountdownSlider" Style="{StaticResource NeonSlider}" Minimum="10" Maximum="120" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged" />
+                        <Slider x:Name="CountdownSlider" Style="{StaticResource NeonSlider}" Minimum="3" Maximum="120" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Slider_ValueChanged" />
                         <CheckBox x:Name="ForceCloseCheck" Style="{StaticResource Switch}" Margin="0,12,0,0" Content="{loc:T set.power.force}" />
                         <TextBlock Style="{StaticResource Hint}" Margin="48,0,0,0" Text="{loc:T set.power.force.hint}" />
                     </StackPanel>
